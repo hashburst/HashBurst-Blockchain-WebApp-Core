@@ -58,7 +58,7 @@ Open **http://localhost:5173** in your browser.
 
 For automated production deployment of HashBurst blockchain and sovereign storage nodes, use the official **[HashBurst Node Installer](https://github.com/hashburst/node-installer)**.
 
-Current stable release: **v2.1.2**
+Current stable release: **v2.2.0**
 Release packages and notes: **[HashBurst Node Installer Releases](https://github.com/hashburst/node-installer/releases)**
 
 For the complete mainnet architecture and manual deployment reference, see **[MAINNET_SETUP.md](./MAINNET_SETUP.md)**.
@@ -151,6 +151,18 @@ the Docker network.
 
 ---
 
+## Current HVM public profile
+
+The canonical HVM Mainnet profile is Chain ID **4735489** (`0x484201`) with
+native asset **HBT**. The public JSON-RPC endpoint is
+`https://blockchainapi.one/api/hashburst/hvm/mainnet/evm`.
+
+Chain ID `1337`, the deployment topology under `deployment/`, raw node IPs and
+older deployment instructions in this repository are retained only as legacy
+implementation history. They are not authoritative current HVM Mainnet
+configuration. Current operator documentation is maintained in
+`hashburst/node-installer/docs/operations`.
+
 ## Mainnet Network
 
 ### Blockchain Nodes
@@ -179,7 +191,7 @@ the Docker network.
 |-----------|-------|
 | Consensus | APoW (Adaptive Proof of Work) + PoH |
 | Block Time | 5 seconds |
-| Chain ID | 1337 |
+| Chain ID | 4735489 (`0x484201`) |
 | Token | HBT |
 | Signature | CRYSTALS-Dilithium (NIST FIPS 204) |
 | Key Exchange | CRYSTALS-Kyber (NIST FIPS 203) |
@@ -200,8 +212,8 @@ VITE_HASHBURST_NODE_PRIMARY=https://hashburst.io/api
 VITE_HASHBURST_NODES_FALLBACK=https://hashburst.io/api
 VITE_IPFS_GATEWAY=https://hashburst.io/ipfs
 VITE_IPFS_API=https://hashburst.io/ipfs-api
-VITE_HVM_ENDPOINT=https://hashburst.io/hvm
-VITE_CHAIN_ID=1337
+VITE_HVM_ENDPOINT=https://blockchainapi.one/api/hashburst/hvm/mainnet/evm
+VITE_CHAIN_ID=4735489
 VITE_NETWORK_NAME=HashBurst Mainnet
 ```
 
