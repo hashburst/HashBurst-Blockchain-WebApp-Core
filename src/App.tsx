@@ -19,6 +19,7 @@
 import React, { useState, useEffect } from 'react';
 import { WalletManager }  from './components/WalletManager';
 import { NetworkStatus }  from './components/NetworkStatus';
+import { PublicReleaseSurface } from './components/PublicReleaseSurface';
 import { Settings }       from './components/Settings';
 import { useWallets }     from './hooks/useWallets';
 import { openDB, networkCache } from './lib/localStore';
@@ -27,6 +28,11 @@ import { openDB, networkCache } from './lib/localStore';
 
 type Tab =
   | 'dashboard'
+  | 'download'
+  | 'install'
+  | 'mainnet'
+  | 'testnet'
+  | 'api'
   | 'wallet'
   | 'node'
   | 'upload'
@@ -37,6 +43,11 @@ type Tab =
 
 const TABS: Array<{ id: Tab; label: string; icon: string }> = [
   { id: 'dashboard', label: 'Dashboard',      icon: '📊' },
+  { id: 'download',  label: 'Download',       icon: '↓' },
+  { id: 'install',   label: 'Install a Node', icon: '>' },
+  { id: 'mainnet',   label: 'Mainnet',        icon: 'M' },
+  { id: 'testnet',   label: 'Testnet',        icon: 'T' },
+  { id: 'api',       label: 'API',            icon: '{}' },
   { id: 'wallet',    label: 'Wallet',          icon: '🔐' },
   { id: 'node',      label: 'Nodo',            icon: '⚙️' },
   { id: 'upload',    label: 'Upload IPFS',     icon: '📁' },
@@ -172,6 +183,12 @@ export default function App() {
               </div>
             )}
           </div>
+        )}
+
+        {(['download', 'install', 'mainnet', 'testnet', 'api'] as Tab[]).includes(tab) && (
+          <PublicReleaseSurface
+            section={tab as 'download' | 'install' | 'mainnet' | 'testnet' | 'api'}
+          />
         )}
 
         {tab === 'wallet' && (
