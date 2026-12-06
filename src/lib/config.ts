@@ -15,7 +15,7 @@
 /** URL del nodo primario (letto dal .env, fallback su hashburst.io) */
 export const NODE_PRIMARY: string =
   import.meta.env.VITE_HASHBURST_NODE_PRIMARY ??
-  'https://hashburst.io/api';
+  'https://blockchainapi.one/api/hashburst/hvm/mainnet/evm';
 
 /**
  * Lista completa dei nodi, in ordine di priorità.
@@ -44,12 +44,12 @@ export const IPFS_API: string =
 // ── HVM ──────────────────────────────────────────────────────────────────────
 
 export const HVM_ENDPOINT: string =
-  import.meta.env.VITE_HVM_ENDPOINT ?? 'https://hashburst.io/hvm';
+  import.meta.env.VITE_HVM_ENDPOINT ?? 'https://blockchainapi.one/api/hashburst/hvm/mainnet/evm';
 
 // ── Rete ─────────────────────────────────────────────────────────────────────
 
 export const CHAIN_ID: number =
-  Number(import.meta.env.VITE_CHAIN_ID ?? 1337);
+  Number(import.meta.env.VITE_CHAIN_ID ?? 4735489);
 
 export const NETWORK_NAME: string =
   import.meta.env.VITE_NETWORK_NAME ?? 'HashBurst Mainnet';
