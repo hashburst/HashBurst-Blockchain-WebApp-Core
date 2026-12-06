@@ -208,8 +208,8 @@ cp .env.example .env
 
 ```bash
 # .env.example — all defaults point to hashburst.io via HTTPS
-VITE_HASHBURST_NODE_PRIMARY=https://blockchainapi.one/api/hashburst/hvm/mainnet/evm
-VITE_HASHBURST_NODES_FALLBACK=https://blockchainapi.one/api/hashburst/hvm/mainnet/evm
+VITE_HASHBURST_NODE_PRIMARY=https://hashburst.io/api
+VITE_HASHBURST_NODES_FALLBACK=https://hashburst.io/api
 VITE_IPFS_GATEWAY=https://hashburst.io/ipfs
 VITE_IPFS_API=https://hashburst.io/ipfs-api
 VITE_HVM_ENDPOINT=https://blockchainapi.one/api/hashburst/hvm/mainnet/evm

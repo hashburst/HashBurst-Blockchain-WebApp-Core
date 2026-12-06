@@ -15,7 +15,7 @@
 /** URL del nodo primario (letto dal .env, fallback su hashburst.io) */
 export const NODE_PRIMARY: string =
   import.meta.env.VITE_HASHBURST_NODE_PRIMARY ??
-  'https://blockchainapi.one/api/hashburst/hvm/mainnet/evm';
+  'https://hashburst.io/api';
 
 /**
  * Lista completa dei nodi, in ordine di priorità.
