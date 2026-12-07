@@ -40,7 +40,8 @@ type Modal =
 
 // ─── Componente ───────────────────────────────────────────────────────────────
 
-export function WalletManager({ onWalletSelect }: WalletManagerProps) {
+export function WalletManager({
+onWalletSelect }: WalletManagerProps) {
 
   const [wallets,       setWallets]       = useState<StoredWallet[]>([]);
   const [modal,         setModal]         = useState<Modal>({ type: 'none' });
@@ -53,7 +54,7 @@ export function WalletManager({ onWalletSelect }: WalletManagerProps) {
   const [password,      setPassword]      = useState('');
   const [password2,     setPassword2]     = useState('');
   const [oldPassword,   setOldPassword]   = useState('');
-  const [privateKeyIn,  setPrivateKeyIn]  = useState('');
+  const [, setPrivateKeyIn] = useState('');
   const [fileContent,   setFileContent]   = useState('');
   const [newName,       setNewName]       = useState('');
 

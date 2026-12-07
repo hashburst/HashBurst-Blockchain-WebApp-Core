@@ -16,7 +16,7 @@
  *       └── Settings       (configurazione locale)
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { WalletManager }  from './components/WalletManager';
 import { NetworkStatus }  from './components/NetworkStatus';
 import { PublicReleaseSurface } from './components/PublicReleaseSurface';

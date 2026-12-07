@@ -9,6 +9,12 @@
 import * as secp from '@noble/secp256k1';
 import { keccak_256 } from '@noble/hashes/sha3';
 
+function ownedBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 export function bufToHex(buf: Uint8Array | ArrayBuffer): string {
   const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   return Array.from(b).map(x => x.toString(16).padStart(2,'0')).join('');
@@ -22,11 +28,24 @@ export function hexToBuf(hex: string): Uint8Array {
 }
 
 async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
-  const raw = await crypto.subtle.importKey('raw',
-    new TextEncoder().encode(password), { name:'PBKDF2' }, false, ['deriveKey']);
+  const raw = await crypto.subtle.importKey(
+    'raw',
+    ownedBuffer(new TextEncoder().encode(password)),
+    { name:'PBKDF2' },
+    false,
+    ['deriveKey']
+  );
   return crypto.subtle.deriveKey(
-    { name:'PBKDF2', salt, iterations:100_000, hash:'SHA-256' },
-    raw, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']
+    {
+      name:'PBKDF2',
+      salt: ownedBuffer(salt),
+      iterations:100_000,
+      hash:'SHA-256'
+    },
+    raw,
+    { name:'AES-GCM', length:256 },
+    false,
+    ['encrypt','decrypt']
   );
 }
 
@@ -34,23 +53,42 @@ export async function encryptPrivateKey(privateKeyHex: string, password: string)
   const salt = crypto.getRandomValues(new Uint8Array(32));
   const iv   = crypto.getRandomValues(new Uint8Array(12));
   const key  = await deriveKey(password, salt);
-  const ct   = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key,
-    new TextEncoder().encode(privateKeyHex));
-  return { encryptedPrivateKey: bufToHex(new Uint8Array(ct)), salt: bufToHex(salt), iv: bufToHex(iv) };
+  const ct   = await crypto.subtle.encrypt(
+    { name:'AES-GCM', iv: ownedBuffer(iv) },
+    key,
+    ownedBuffer(new TextEncoder().encode(privateKeyHex))
+  );
+  return {
+    encryptedPrivateKey: bufToHex(new Uint8Array(ct)),
+    salt: bufToHex(salt),
+    iv: bufToHex(iv)
+  };
 }
 
 export async function decryptPrivateKey(
-  encryptedPrivateKey: string, salt: string, iv: string, password: string
+  encryptedPrivateKey: string,
+  salt: string,
+  iv: string,
+  password: string
 ): Promise<string> {
   const key = await deriveKey(password, hexToBuf(salt));
   try {
     const pt = await crypto.subtle.decrypt(
-      { name:'AES-GCM', iv: hexToBuf(iv) }, key, hexToBuf(encryptedPrivateKey));
+      { name:'AES-GCM', iv: ownedBuffer(hexToBuf(iv)) },
+      key,
+      ownedBuffer(hexToBuf(encryptedPrivateKey))
+    );
     return new TextDecoder().decode(pt);
-  } catch { throw new Error('Password errata o wallet corrotto'); }
+  } catch {
+    throw new Error('Password errata o wallet corrotto');
+  }
 }
 
-export interface KeyPair { privateKeyHex: string; publicKeyHex: string; address: string; }
+export interface KeyPair {
+  privateKeyHex: string;
+  publicKeyHex: string;
+  address: string;
+}
 
 export function keyPairFromPrivateKey(privateKeyHex: string): KeyPair {
   if (!/^[0-9a-fA-F]{64}$/.test(privateKeyHex)) {
@@ -73,7 +111,10 @@ export async function generateKeyPair(): Promise<KeyPair> {
 }
 
 export async function signMessage(messageHex: string, privateKeyHex: string): Promise<string> {
-  const sig = await secp.signAsync(keccak_256(hexToBuf(messageHex)), hexToBuf(privateKeyHex));
+  const sig = await secp.signAsync(
+    keccak_256(hexToBuf(messageHex)),
+    hexToBuf(privateKeyHex)
+  );
   return bufToHex(sig.toCompactRawBytes());
 }
 
@@ -81,7 +122,12 @@ export function generateId(): string {
   return bufToHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
-export interface PasswordStrength { score: 0|1|2|3|4; label: string; color: string; ok: boolean; }
+export interface PasswordStrength {
+  score: 0|1|2|3|4;
+  label: string;
+  color: string;
+  ok: boolean;
+}
 
 export function checkPasswordStrength(pwd: string): PasswordStrength {
   let s = 0;
