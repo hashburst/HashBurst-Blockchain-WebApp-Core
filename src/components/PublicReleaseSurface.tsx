@@ -146,7 +146,7 @@ function NetworkCard({
 
       <div style={{ marginTop: 16 }}>
         <ExternalLink href={PUBLIC.explorer}>
-          Explorer / Network Status
+          Public API Site
         </ExternalLink>
 
         <ExternalLink href={PUBLIC.apiDocs}>
@@ -308,7 +308,7 @@ export function PublicReleaseSurface({
       {section === 'api' && (
         <>
           <h2 style={{ color: '#2E86C1' }}>
-            Public API and Explorer
+            Public API and Web3
           </h2>
 
           <p style={{ color: '#AED6F1', maxWidth: 820 }}>
@@ -320,7 +320,7 @@ export function PublicReleaseSurface({
 
           <div style={card}>
             <ExternalLink href={PUBLIC.explorer}>
-              Explorer / Network Status
+              Public API Site
             </ExternalLink>
 
             <ExternalLink href={PUBLIC.apiDocs}>
