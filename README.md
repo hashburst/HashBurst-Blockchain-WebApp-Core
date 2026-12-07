@@ -85,3 +85,17 @@ This repository is the browser/client application. It is not the protocol author
 **HVM Mainnet:** `4735489` / `0x484201` / `HBT`
 
 **HVM Testnet:** `4735490` / `0x484202` / `tHBT`
+
+
+## Public Web3 participation boundary
+
+`https://hashburst.io/web3/` is the public browser client. A user may use the local-first HashBurst wallet or an EVM-compatible external wallet; an external wallet is optional.
+
+Wallet identity, node identity and validator/infrastructure identity are separate cryptographic domains. Connecting a wallet does not enroll or federate the user's computer and does not create validator authority.
+
+Node participation is an explicit workflow. Installation, enrollment, federation, full-node and validator procedures are governed by the canonical Node Installer and official operations documentation:
+
+- EN: https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-EN.md
+- IT: https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-IT.md
+
+Historical deployment bundles, raw fleet topology and cloud-database registration procedures are not part of this WebApp repository's current public operational contract.

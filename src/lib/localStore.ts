@@ -8,10 +8,9 @@
  * locale (non esce mai dalla macchina), e disponibile su
  * tutti i browser moderni: Chrome, Firefox, Safari, Edge.
  *
- * Per i dati di rete (nodi, record blockchain, contratti) che
- * prima andavano su Supabase, usiamo due sorgenti:
- *   1. Il nodo HashBurst remoto (API REST su porta 8002/8003)
- *   2. Una cache locale in IndexedDB per funzionamento offline
+ * I dati locali restano in IndexedDB. Le funzioni di rete usano
+ * esclusivamente le interfacce pubbliche configurate, senza dipendere
+ * da topologie, IP o porte interne dell'infrastruttura.
  *
  * Le chiavi private NON escono mai dal browser.
  */
@@ -206,9 +205,9 @@ export const recordStore = {
 // ─── API Settings ─────────────────────────────────────────────────────────────
 
 const DEFAULT_SETTINGS: AppSettings = {
-  nodeUrl:          'http://31.25.11.195:8002',
-  ipfsGateway:      'http://31.25.11.195:8080/ipfs',
-  ipfsApi:          'http://31.25.11.195:5001',
+  nodeUrl:          'https://hashburst.io/api',
+  ipfsGateway:      'https://hashburst.io/ipfs',
+  ipfsApi:          'https://hashburst.io/ipfs-api',
   theme:            'dark',
   language:         'it',
   autoLockMinutes:  15,

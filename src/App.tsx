@@ -233,9 +233,9 @@ function PlaceholderTab({
       note:  'Questo tab si connette direttamente al nodo tramite API REST. Nessun Supabase richiesto.',
     },
     upload: {
-      title: '📁 Upload IPFS',
-      desc:  'Carica file sulla rete IPFS distribuita e crea record immutabili sulla blockchain.',
-      note:  'Upload diretto al nodo IPFS (porta 5001). I record vengono salvati localmente in IndexedDB.',
+      title: '📁 Storage / Record',
+      desc:  'Funzione non ancora esposta nella release pubblica corrente.',
+      note:  'Nessuna porta o topologia interna viene richiesta dal browser. I dati locali restano in IndexedDB.',
     },
     records: {
       title: '📋 Record Blockchain',
@@ -244,8 +244,8 @@ function PlaceholderTab({
     },
     contracts: {
       title: '📜 Smart Contracts',
-      desc:  'Deploya e interagisci con smart contract HBT-20 e HBT-721.',
-      note:  'Deploy tramite HVM Framework su porta 8181. Firma con chiave privata locale.',
+      desc:  'Accesso Web3/HVM tramite le interfacce pubbliche canoniche.',
+      note:  'Le operazioni utente richiedono firma nel wallet. Chiavi founder, validator e infrastrutturali non appartengono al browser.',
     },
   };
 
