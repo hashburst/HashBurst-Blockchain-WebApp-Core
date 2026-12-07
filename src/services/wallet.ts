@@ -87,7 +87,7 @@ export async function importWalletFromPrivateKey(
   password: string
 ): Promise<StoredWallet> {
   if (!/^[0-9a-fA-F]{64}$/.test(privateKeyHex)) {
-    throw new Error('Chiave privata non valida — deve essere 64 caratteri hex');
+    throw new Error('Chiave privata non valida: deve essere 64 caratteri hex');
   }
   const strength = checkPasswordStrength(password);
   if (!strength.ok) {
