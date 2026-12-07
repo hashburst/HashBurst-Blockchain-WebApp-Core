@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Language } from '../lib/i18n';
 
 type PublicSection = 'download' | 'install' | 'mainnet' | 'testnet' | 'api';
 
@@ -158,9 +159,10 @@ function NetworkCard({
 }
 
 export function PublicReleaseSurface({
-  section,
+  section, language: _language = 'en',
 }: {
   section: PublicSection;
+  language?: Language;
 }) {
   return (
     <div style={{ padding: 24, maxWidth: 1040 }}>
@@ -330,13 +332,13 @@ export function PublicReleaseSurface({
             <ExternalLink href={PUBLIC.apiRoot}>
               Machine-readable API
             </ExternalLink>
-            <ExternalLink href={PUBLIC.apiGuideEN}>API/Web3 Guide — EN</ExternalLink>
-            <ExternalLink href={PUBLIC.apiGuideIT}>Guida API/Web3 — IT</ExternalLink>
+            <ExternalLink href={PUBLIC.apiGuideEN}>API/Web3 Guide - EN</ExternalLink>
+            <ExternalLink href={PUBLIC.apiGuideIT}>API/Web3 Guide - IT</ExternalLink>
           </div>
           <div style={{ ...card, marginTop: 16 }}>
             <h3 style={{ marginTop: 0 }}>Official documentation</h3>
-            <ExternalLink href={PUBLIC.docsEN}>Official Documentation — EN</ExternalLink>
-            <ExternalLink href={PUBLIC.docsIT}>Documentazione ufficiale — IT</ExternalLink>
+            <ExternalLink href={PUBLIC.docsEN}>Official Documentation - EN</ExternalLink>
+            <ExternalLink href={PUBLIC.docsIT}>Official Documentation - IT</ExternalLink>
           </div>
           <div style={{ ...card, marginTop: 16 }}>
             <h3 style={{ marginTop: 0 }}>Public Web3 security boundary</h3>

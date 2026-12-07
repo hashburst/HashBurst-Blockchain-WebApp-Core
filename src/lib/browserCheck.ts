@@ -26,7 +26,7 @@ export function checkBrowserCapabilities(): BrowserCapabilities {
   const indexedDB = typeof window !== 'undefined' && 'indexedDB' in window &&
     window.indexedDB !== null;
   if (!indexedDB)
-    issues.push('IndexedDB non disponibile — il browser potrebbe essere in modalità privata o troppo vecchio');
+    issues.push('IndexedDB non disponibile: il browser potrebbe essere in modalità privata o troppo vecchio');
 
   const webCrypto = typeof window !== 'undefined' && 'crypto' in window &&
     typeof window.crypto.getRandomValues === 'function';
@@ -36,7 +36,7 @@ export function checkBrowserCapabilities(): BrowserCapabilities {
   const webCryptoSubtle = typeof window !== 'undefined' && 'crypto' in window &&
     'subtle' in window.crypto;
   if (!webCryptoSubtle)
-    issues.push('Web Crypto API (subtle) non disponibile — richiede HTTPS o localhost');
+    issues.push('Web Crypto API (subtle) non disponibile: richiede HTTPS o localhost');
 
   const es2020 = typeof Promise?.allSettled === 'function' &&
     typeof globalThis !== 'undefined' &&

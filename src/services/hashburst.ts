@@ -106,7 +106,7 @@ class HashBurstClient {
     if (cacheKey) {
       const stale = await networkCache.get<T>(cacheKey + '_stale');
       if (stale !== null) {
-        console.warn('[HashBurst] Tutti i nodi offline — uso cache stale:', cacheKey);
+        console.warn('[HashBurst] Tutti i nodi offline: uso cache stale:', cacheKey);
         return stale;
       }
     }
