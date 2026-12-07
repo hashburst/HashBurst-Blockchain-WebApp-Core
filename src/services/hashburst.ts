@@ -12,7 +12,6 @@ import {
   IPFS_GATEWAY,
   IPFS_API,
   NODE_TIMEOUT_MS,
-  NODE_MAX_RETRIES,
 } from '../lib/config';
 
 // ── Tipi risposta nodo ────────────────────────────────────────────────────────
