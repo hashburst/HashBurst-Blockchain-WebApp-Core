@@ -22,10 +22,16 @@ const NETWORKS = {
   mainnet: {
     native: '4735489',
     evm: '0x484201',
+    asset: 'HBT',
+    httpsRpc: 'https://blockchainapi.one/api/hashburst/hvm/mainnet/evm',
+    wssRpc: 'wss://blockchainapi.one/api/hashburst/hvm/mainnet/evm/ws',
   },
   testnet: {
     native: '4735490',
     evm: '0x484202',
+    asset: 'tHBT',
+    httpsRpc: 'https://blockchainapi.one/api/hashburst/hvm/testnet/evm',
+    wssRpc: 'wss://blockchainapi.one/api/hashburst/hvm/testnet/evm/ws',
   },
 };
 
@@ -33,6 +39,10 @@ const PUBLIC = {
   explorer: 'https://blockchainapi.one/',
   apiDocs: 'https://blockchainapi.one/hashburst/api/',
   apiRoot: 'https://blockchainapi.one/api/hashburst/',
+  docsEN: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-EN.md',
+  docsIT: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-IT.md',
+  apiGuideEN: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-API-WEB3-GUIDE-EN.md',
+  apiGuideIT: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-API-WEB3-GUIDE-IT.md',
 };
 
 const card: React.CSSProperties = {
@@ -94,11 +104,17 @@ function NetworkCard({
   name,
   native,
   evm,
+  asset,
+  httpsRpc,
+  wssRpc,
   purpose,
 }: {
   name: string;
   native: string;
   evm: string;
+  asset: string;
+  httpsRpc: string;
+  wssRpc: string;
   purpose: string;
 }) {
   return (
@@ -120,11 +136,17 @@ function NetworkCard({
 
         <dt style={{ color: '#808B96' }}>EVM chain ID</dt>
         <dd style={{ margin: 0 }}>{evm}</dd>
+        <dt style={{ color: '#808B96' }}>Native asset</dt>
+        <dd style={{ margin: 0 }}>{asset}</dd>
+        <dt style={{ color: '#808B96' }}>HTTPS JSON-RPC</dt>
+        <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{httpsRpc}</dd>
+        <dt style={{ color: '#808B96' }}>WSS JSON-RPC</dt>
+        <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{wssRpc}</dd>
       </dl>
 
       <div style={{ marginTop: 16 }}>
         <ExternalLink href={PUBLIC.explorer}>
-          Explorer / Network Status
+          Public API Site
         </ExternalLink>
 
         <ExternalLink href={PUBLIC.apiDocs}>
@@ -259,7 +281,10 @@ export function PublicReleaseSurface({
             name="Mainnet"
             native={NETWORKS.mainnet.native}
             evm={NETWORKS.mainnet.evm}
-            purpose="Production HashBurst network. Use production release artifacts and the node-specific configuration issued for Mainnet."
+            asset={NETWORKS.mainnet.asset}
+            httpsRpc={NETWORKS.mainnet.httpsRpc}
+            wssRpc={NETWORKS.mainnet.wssRpc}
+            purpose="Production HashBurst HVM network. Use HBT, the canonical public RPC profile and verified production release artifacts."
           />
         </>
       )}
@@ -272,7 +297,10 @@ export function PublicReleaseSurface({
             name="Testnet"
             native={NETWORKS.testnet.native}
             evm={NETWORKS.testnet.evm}
-            purpose="Public testing network. Keep Testnet configuration and identities separate from Mainnet."
+            asset={NETWORKS.testnet.asset}
+            httpsRpc={NETWORKS.testnet.httpsRpc}
+            wssRpc={NETWORKS.testnet.wssRpc}
+            purpose="Public testing network using tHBT. Keep Testnet configuration and identities separate from Mainnet."
           />
         </>
       )}
@@ -280,7 +308,7 @@ export function PublicReleaseSurface({
       {section === 'api' && (
         <>
           <h2 style={{ color: '#2E86C1' }}>
-            Public API and Explorer
+            Public API and Web3
           </h2>
 
           <p style={{ color: '#AED6F1', maxWidth: 820 }}>
@@ -292,7 +320,7 @@ export function PublicReleaseSurface({
 
           <div style={card}>
             <ExternalLink href={PUBLIC.explorer}>
-              Explorer / Network Status
+              Public API Site
             </ExternalLink>
 
             <ExternalLink href={PUBLIC.apiDocs}>
@@ -302,6 +330,23 @@ export function PublicReleaseSurface({
             <ExternalLink href={PUBLIC.apiRoot}>
               Machine-readable API
             </ExternalLink>
+            <ExternalLink href={PUBLIC.apiGuideEN}>API/Web3 Guide — EN</ExternalLink>
+            <ExternalLink href={PUBLIC.apiGuideIT}>Guida API/Web3 — IT</ExternalLink>
+          </div>
+          <div style={{ ...card, marginTop: 16 }}>
+            <h3 style={{ marginTop: 0 }}>Official documentation</h3>
+            <ExternalLink href={PUBLIC.docsEN}>Official Documentation — EN</ExternalLink>
+            <ExternalLink href={PUBLIC.docsIT}>Documentazione ufficiale — IT</ExternalLink>
+          </div>
+          <div style={{ ...card, marginTop: 16 }}>
+            <h3 style={{ marginTop: 0 }}>Public Web3 security boundary</h3>
+            <ul style={{ lineHeight: 1.8, color: '#AED6F1' }}>
+              <li>User transaction signing is client-side.</li>
+              <li>User private keys are not sent to the public RPC service.</li>
+              <li>Founder keys are not used for user wallet operations.</li>
+              <li>Validator keys are not used for user wallet operations.</li>
+              <li>Administrative private-key signing APIs are not public.</li>
+            </ul>
           </div>
         </>
       )}
