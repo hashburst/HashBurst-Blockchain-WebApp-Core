@@ -75,10 +75,10 @@ export function checkBrowserCapabilities(): BrowserCapabilities {
  * - localhost (qualsiasi porta)
  * - origini HTTPS
  *
- * NON funziona su HTTP non-localhost (es. http://31.25.11.195:3000).
+ * NON funziona su HTTP non-localhost.
  *
- * Soluzione per deploy su server remoto: usare HTTPS con certificato
- * (Let's Encrypt è gratuito) oppure servire tramite nginx con SSL.
+ * In produzione il client deve essere servito esclusivamente da
+ * un'origine HTTPS pubblica e verificata.
  *
  * Per sviluppo locale: npm run dev → http://localhost:5173 ✅
  */
@@ -88,8 +88,8 @@ La crittografia locale (AES-256-GCM) richiede un'origine sicura:
 • https://tuodominio.it  ✅ (produzione con HTTPS)  
 • http://IP:PORT         ❌ (non funziona per la crittografia)
 
-Per abilitare HTTPS sul server: configura nginx come reverse proxy
-con certificato Let's Encrypt (vedere DEPLOYMENT.md).
+In produzione usa esclusivamente l'origine HTTPS pubblica prevista
+dalla release e dalla documentazione operativa ufficiale.
 `;
 
 /**
