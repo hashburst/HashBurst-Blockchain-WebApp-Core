@@ -31,27 +31,58 @@ export function useNetwork(pollIntervalMs = 15_000): UseNetworkReturn {
 
   const refresh = useCallback(async () => {
     try {
-      // Fetch in parallelo per minimizzare latenza
-      const [st, bls] = await Promise.all([
-        hashburstClient.getStatus(),
-        hashburstClient.getBlocks(10),
-      ]);
-
-      const txs = await hashburstClient
-        .getTransactions(20)
-        .catch(() => []);
+      // Network liveness is determined exclusively by the canonical
+      // Mainnet status/RPC check. Optional data views must not turn a
+      // healthy network into a false Offline state.
+      const st = await hashburstClient.getStatus();
 
       setStatus(st);
-      setBlocks(bls);
-      setTransactions(txs);
       setIsOnline(true);
-      setError(null);
       setLastUpdated(new Date());
+
+      const [blocksResult, transactionsResult] = await Promise.allSettled([
+        hashburstClient.getBlocks(10),
+        hashburstClient.getTransactions(20),
+      ]);
+
+      if (blocksResult.status === 'fulfilled') {
+        setBlocks(blocksResult.value);
+      }
+
+      if (transactionsResult.status === 'fulfilled') {
+        setTransactions(transactionsResult.value);
+      }
+
+      const partialFailures: string[] = [];
+
+      if (blocksResult.status === 'rejected') {
+        partialFailures.push(
+          blocksResult.reason instanceof Error
+            ? `Blocks: ${blocksResult.reason.message}`
+            : 'Blocks unavailable'
+        );
+      }
+
+      if (transactionsResult.status === 'rejected') {
+        partialFailures.push(
+          transactionsResult.reason instanceof Error
+            ? `Transactions: ${transactionsResult.reason.message}`
+            : 'Transactions unavailable'
+        );
+      }
+
+      setError(
+        partialFailures.length > 0
+          ? partialFailures.join(' | ')
+          : null
+      );
     } catch (e) {
+      // Only failure of the canonical Mainnet liveness check is allowed
+      // to mark the network Offline.
       setIsOnline(false);
       const msg = e instanceof Error ? e.message : 'Rete non raggiungibile';
       setError(msg);
-      // Non azzera i dati precedenti — mostra cache stale
+      // Preserve previously rendered data during a genuine outage.
     } finally {
       setLoading(false);
     }

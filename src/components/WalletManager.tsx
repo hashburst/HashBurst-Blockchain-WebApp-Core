@@ -177,7 +177,7 @@ onWalletSelect }: WalletManagerProps) {
           <button onClick={() => { reset(); setModal({ type: 'create' }); }}
             style={btnStyle('#27AE60')}>Create Wallet</button>
           <button onClick={() => { reset(); setModal({ type: 'import_file' }); }}
-            style={btnStyle('#8E44AD')}>Import File</button>
+            style={btnStyle('#27AE60')}>Import File</button>
         </div>
       </div>
 
