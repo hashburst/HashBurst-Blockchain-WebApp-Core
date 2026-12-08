@@ -32,11 +32,15 @@ export function useNetwork(pollIntervalMs = 15_000): UseNetworkReturn {
   const refresh = useCallback(async () => {
     try {
       // Fetch in parallelo per minimizzare latenza
-      const [st, bls, txs] = await Promise.all([
+      const [st, bls] = await Promise.all([
         hashburstClient.getStatus(),
         hashburstClient.getBlocks(10),
-        hashburstClient.getTransactions(20),
       ]);
+
+      const txs = await hashburstClient
+        .getTransactions(20)
+        .catch(() => []);
+
       setStatus(st);
       setBlocks(bls);
       setTransactions(txs);
