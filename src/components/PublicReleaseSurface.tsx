@@ -40,11 +40,133 @@ const PUBLIC = {
   explorer: 'https://blockchainapi.one/',
   apiDocs: 'https://blockchainapi.one/hashburst/api/',
   apiRoot: 'https://blockchainapi.one/api/hashburst/',
-  docsEN: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-EN.md',
-  docsIT: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-IT.md',
-  apiGuideEN: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-API-WEB3-GUIDE-EN.md',
-  apiGuideIT: 'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-API-WEB3-GUIDE-IT.md',
+  docsEN:
+    'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-EN.md',
+  docsIT:
+    'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-OFFICIAL-DOCUMENTATION-INDEX-IT.md',
+  apiGuideEN:
+    'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-API-WEB3-GUIDE-EN.md',
+  apiGuideIT:
+    'https://github.com/hashburst/node-installer/blob/main/docs/operations/HASHBURST-API-WEB3-GUIDE-IT.md',
 };
+
+const copy = {
+  en: {
+    downloadTitle: 'Download HashBurst Node Installer',
+    downloadIntro:
+      'The authoritative public distribution is the official HashBurst Node Installer GitHub Release. Verify release provenance and SHA-256 checksums before installation.',
+    releaseCommit: 'Release commit:',
+    officialRelease: 'Official GitHub Release',
+    checksums: 'SHA-256 Checksums',
+    provenance: 'Release Provenance',
+    manifest: 'Release Manifest',
+    assetDigests: 'Release Asset Digests',
+    platformSupport: 'Platform support',
+    platformText:
+      'Use only environments explicitly documented by the release. The production installation path is Linux. Running the Linux installer through a virtual machine, compatibility subsystem or container does not establish native Windows or macOS support.',
+
+    installTitle: 'Install a Node',
+    installSteps: [
+      'Obtain v2.2.0 from the official GitHub Release.',
+      'Download the published manifest, provenance and SHA-256 checksum files.',
+      'Verify every required artifact before installation.',
+      'Install only the verified release package.',
+      'Supply the authorized node-specific configuration.',
+      'Activate the service only after configuration validation succeeds.',
+      'Wait for authoritative healthy state; process startup alone is not node readiness.',
+    ],
+    stop:
+      "Stop if any digest differs. Do not copy another node's identity, network authority data or private keys.",
+    getRelease: 'Get v2.2.0',
+    installGuide: 'Installation and Verification Guide',
+
+    mainnetTitle: 'HashBurst Mainnet',
+    mainnetPurpose:
+      'Production HashBurst HVM network. Use HBT, the canonical public RPC profile and verified production release artifacts.',
+
+    testnetTitle: 'HashBurst Testnet',
+    testnetPurpose:
+      'Public testing network using tHBT. Keep Testnet configuration and identities separate from Mainnet.',
+
+    nativeChain: 'Native chain ID',
+    evmChain: 'EVM chain ID',
+    nativeAsset: 'Native asset',
+    publicApiSite: 'Public API Site',
+    apiDocumentation: 'API Documentation',
+
+    apiTitle: 'Public API and Web3',
+    apiIntro:
+      'Public blockchain interfaces are published through blockchainapi.one. Administrative interfaces, private credentials and validator control endpoints are not part of the public API surface.',
+    machineApi: 'Machine-readable API',
+    officialDocs: 'Official documentation',
+    securityBoundary: 'Public Web3 security boundary',
+    security: [
+      'User transaction signing is client-side.',
+      'User private keys are not sent to the public RPC service.',
+      'Founder keys are not used for user wallet operations.',
+      'Validator keys are not used for user wallet operations.',
+      'Administrative private-key signing APIs are not public.',
+    ],
+  },
+
+  it: {
+    downloadTitle: 'Scarica HashBurst Node Installer',
+    downloadIntro:
+      'La distribuzione pubblica autorevole è la Release GitHub ufficiale di HashBurst Node Installer. Verifica la provenienza della release e i checksum SHA-256 prima dell installazione.',
+    releaseCommit: 'Commit della release:',
+    officialRelease: 'Release GitHub ufficiale',
+    checksums: 'Checksum SHA-256',
+    provenance: 'Provenienza della release',
+    manifest: 'Manifest della release',
+    assetDigests: 'Digest degli artifact della release',
+    platformSupport: 'Piattaforme supportate',
+    platformText:
+      'Utilizza esclusivamente gli ambienti documentati esplicitamente dalla release. Il percorso di installazione di produzione è Linux. Eseguire l installer Linux tramite macchina virtuale, sottosistema di compatibilità o container non costituisce supporto nativo per Windows o macOS.',
+
+    installTitle: 'Installa un nodo',
+    installSteps: [
+      'Ottieni la versione v2.2.0 dalla Release GitHub ufficiale.',
+      'Scarica i file pubblicati di manifest, provenienza e checksum SHA-256.',
+      'Verifica tutti gli artifact richiesti prima dell installazione.',
+      'Installa esclusivamente il pacchetto di release verificato.',
+      'Fornisci la configurazione autorizzata specifica del nodo.',
+      'Attiva il servizio soltanto dopo che la validazione della configurazione è stata completata con successo.',
+      'Attendi lo stato healthy autorevole; il semplice avvio del processo non indica che il nodo sia pronto.',
+    ],
+    stop:
+      'Interrompi la procedura se un digest non corrisponde. Non copiare l identità di un altro nodo, i dati di autorità della rete o le chiavi private.',
+    getRelease: 'Ottieni v2.2.0',
+    installGuide: 'Guida di installazione e verifica',
+
+    mainnetTitle: 'HashBurst Mainnet',
+    mainnetPurpose:
+      'Rete HashBurst HVM di produzione. Utilizza HBT, il profilo RPC pubblico canonico e artifact di release di produzione verificati.',
+
+    testnetTitle: 'HashBurst Testnet',
+    testnetPurpose:
+      'Rete pubblica di test che utilizza tHBT. Mantieni configurazioni e identità Testnet separate dalla Mainnet.',
+
+    nativeChain: 'Chain ID nativo',
+    evmChain: 'Chain ID EVM',
+    nativeAsset: 'Asset nativo',
+    publicApiSite: 'Sito API pubbliche',
+    apiDocumentation: 'Documentazione API',
+
+    apiTitle: 'API pubbliche e Web3',
+    apiIntro:
+      'Le interfacce blockchain pubbliche sono pubblicate tramite blockchainapi.one. Le interfacce amministrative, le credenziali private e gli endpoint di controllo dei validator non fanno parte della superficie API pubblica.',
+    machineApi: 'API machine-readable',
+    officialDocs: 'Documentazione ufficiale',
+    securityBoundary: 'Perimetro di sicurezza Web3 pubblico',
+    security: [
+      'La firma delle transazioni utente avviene lato client.',
+      'Le chiavi private degli utenti non vengono inviate al servizio RPC pubblico.',
+      'Le chiavi founder non vengono utilizzate per le operazioni dei wallet utente.',
+      'Le chiavi validator non vengono utilizzate per le operazioni dei wallet utente.',
+      'Le API amministrative di firma con chiavi private non sono pubbliche.',
+    ],
+  },
+} as const;
 
 const card: React.CSSProperties = {
   background: '#1A2634',
@@ -109,6 +231,7 @@ function NetworkCard({
   httpsRpc,
   wssRpc,
   purpose,
+  language,
 }: {
   name: string;
   native: string;
@@ -117,7 +240,10 @@ function NetworkCard({
   httpsRpc: string;
   wssRpc: string;
   purpose: string;
+  language: Language;
 }) {
+  const t = copy[language];
+
   return (
     <div style={card}>
       <h3 style={{ color: '#2E86C1', marginTop: 0 }}>{name}</h3>
@@ -132,26 +258,29 @@ function NetworkCard({
           fontSize: 13,
         }}
       >
-        <dt style={{ color: '#808B96' }}>Native chain ID</dt>
+        <dt style={{ color: '#808B96' }}>{t.nativeChain}</dt>
         <dd style={{ margin: 0 }}>{native}</dd>
 
-        <dt style={{ color: '#808B96' }}>EVM chain ID</dt>
+        <dt style={{ color: '#808B96' }}>{t.evmChain}</dt>
         <dd style={{ margin: 0 }}>{evm}</dd>
-        <dt style={{ color: '#808B96' }}>Native asset</dt>
+
+        <dt style={{ color: '#808B96' }}>{t.nativeAsset}</dt>
         <dd style={{ margin: 0 }}>{asset}</dd>
+
         <dt style={{ color: '#808B96' }}>HTTPS JSON-RPC</dt>
         <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{httpsRpc}</dd>
+
         <dt style={{ color: '#808B96' }}>WSS JSON-RPC</dt>
         <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{wssRpc}</dd>
       </dl>
 
       <div style={{ marginTop: 16 }}>
         <ExternalLink href={PUBLIC.explorer}>
-          Public API Site
+          {t.publicApiSite}
         </ExternalLink>
 
         <ExternalLink href={PUBLIC.apiDocs}>
-          API Documentation
+          {t.apiDocumentation}
         </ExternalLink>
       </div>
     </div>
@@ -159,23 +288,22 @@ function NetworkCard({
 }
 
 export function PublicReleaseSurface({
-  section, language: _language = 'en',
+  section,
+  language = 'en',
 }: {
   section: PublicSection;
   language?: Language;
 }) {
+  const t = copy[language];
+
   return (
     <div style={{ padding: 24, maxWidth: 1040 }}>
       {section === 'download' && (
         <>
-          <h2 style={{ color: '#2E86C1' }}>
-            Download HashBurst Node Installer
-          </h2>
+          <h2 style={{ color: '#2E86C1' }}>{t.downloadTitle}</h2>
 
           <p style={{ color: '#AED6F1', maxWidth: 820 }}>
-            The authoritative public distribution is the official HashBurst
-            Node Installer GitHub Release. Verify release provenance and
-            SHA-256 checksums before installation.
+            {t.downloadIntro}
           </p>
 
           <div style={card}>
@@ -184,40 +312,36 @@ export function PublicReleaseSurface({
             </h3>
 
             <p>
-              <strong>Release commit:</strong>{' '}
+              <strong>{t.releaseCommit}</strong>{' '}
               <code>{RELEASE.commit}</code>
             </p>
 
             <ExternalLink href={RELEASE.page}>
-              Official GitHub Release
+              {t.officialRelease}
             </ExternalLink>
 
             <ExternalLink href={RELEASE.checksums}>
-              SHA-256 Checksums
+              {t.checksums}
             </ExternalLink>
 
             <ExternalLink href={RELEASE.provenance}>
-              Release Provenance
+              {t.provenance}
             </ExternalLink>
 
             <ExternalLink href={RELEASE.manifest}>
-              Release Manifest
+              {t.manifest}
             </ExternalLink>
 
             <ExternalLink href={RELEASE.assetChecksums}>
-              Release Asset Digests
+              {t.assetDigests}
             </ExternalLink>
           </div>
 
           <div style={{ ...card, marginTop: 16 }}>
-            <h3 style={{ marginTop: 0 }}>Platform support</h3>
+            <h3 style={{ marginTop: 0 }}>{t.platformSupport}</h3>
 
             <p style={{ color: '#AED6F1' }}>
-              Use only environments explicitly documented by the release.
-              The production installation path is Linux. Running the Linux
-              installer through a virtual machine, compatibility subsystem
-              or container does not establish native Windows or macOS
-              support.
+              {t.platformText}
             </p>
           </div>
         </>
@@ -225,51 +349,27 @@ export function PublicReleaseSurface({
 
       {section === 'install' && (
         <>
-          <h2 style={{ color: '#2E86C1' }}>Install a Node</h2>
+          <h2 style={{ color: '#2E86C1' }}>{t.installTitle}</h2>
 
           <div style={card}>
             <ol style={{ lineHeight: 1.8, color: '#ECF0F1' }}>
-              <li>
-                Obtain {RELEASE.version} from the official GitHub Release.
-              </li>
-              <li>
-                Download the published manifest, provenance and SHA-256
-                checksum files.
-              </li>
-              <li>
-                Verify every required artifact before installation.
-              </li>
-              <li>
-                Install only the verified release package.
-              </li>
-              <li>
-                Supply the authorized node-specific configuration.
-              </li>
-              <li>
-                Activate the service only after configuration validation
-                succeeds.
-              </li>
-              <li>
-                Wait for authoritative healthy state; process startup alone
-                is not node readiness.
-              </li>
+              {t.installSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
             </ol>
 
-            <Code>
-              sha256sum -c SHA256SUMS-v2.2.0.txt
-            </Code>
+            <Code>sha256sum -c SHA256SUMS-v2.2.0.txt</Code>
 
-            <p style={{ color: '#F39C12' }}>
-              Stop if any digest differs. Do not copy another node's
-              identity, network authority data or private keys.
+            <p style={{ color: '#ECF0F1' }}>
+              {t.stop}
             </p>
 
             <ExternalLink href={RELEASE.page}>
-              Get {RELEASE.version}
+              {t.getRelease}
             </ExternalLink>
 
             <ExternalLink href={RELEASE.installGuide}>
-              Installation and Verification Guide
+              {t.installGuide}
             </ExternalLink>
           </div>
         </>
@@ -277,7 +377,7 @@ export function PublicReleaseSurface({
 
       {section === 'mainnet' && (
         <>
-          <h2 style={{ color: '#2E86C1' }}>HashBurst Mainnet</h2>
+          <h2 style={{ color: '#2E86C1' }}>{t.mainnetTitle}</h2>
 
           <NetworkCard
             name="Mainnet"
@@ -286,14 +386,15 @@ export function PublicReleaseSurface({
             asset={NETWORKS.mainnet.asset}
             httpsRpc={NETWORKS.mainnet.httpsRpc}
             wssRpc={NETWORKS.mainnet.wssRpc}
-            purpose="Production HashBurst HVM network. Use HBT, the canonical public RPC profile and verified production release artifacts."
+            purpose={t.mainnetPurpose}
+            language={language}
           />
         </>
       )}
 
       {section === 'testnet' && (
         <>
-          <h2 style={{ color: '#2E86C1' }}>HashBurst Testnet</h2>
+          <h2 style={{ color: '#2E86C1' }}>{t.testnetTitle}</h2>
 
           <NetworkCard
             name="Testnet"
@@ -302,52 +403,61 @@ export function PublicReleaseSurface({
             asset={NETWORKS.testnet.asset}
             httpsRpc={NETWORKS.testnet.httpsRpc}
             wssRpc={NETWORKS.testnet.wssRpc}
-            purpose="Public testing network using tHBT. Keep Testnet configuration and identities separate from Mainnet."
+            purpose={t.testnetPurpose}
+            language={language}
           />
         </>
       )}
 
       {section === 'api' && (
         <>
-          <h2 style={{ color: '#2E86C1' }}>
-            Public API and Web3
-          </h2>
+          <h2 style={{ color: '#2E86C1' }}>{t.apiTitle}</h2>
 
           <p style={{ color: '#AED6F1', maxWidth: 820 }}>
-            Public blockchain interfaces are published through
-            blockchainapi.one. Administrative interfaces, private
-            credentials and validator control endpoints are not part of
-            the public API surface.
+            {t.apiIntro}
           </p>
 
           <div style={card}>
             <ExternalLink href={PUBLIC.explorer}>
-              Public API Site
+              {t.publicApiSite}
             </ExternalLink>
 
             <ExternalLink href={PUBLIC.apiDocs}>
-              API Documentation
+              {t.apiDocumentation}
             </ExternalLink>
 
             <ExternalLink href={PUBLIC.apiRoot}>
-              Machine-readable API
+              {t.machineApi}
             </ExternalLink>
-            <ExternalLink href={PUBLIC.apiGuideEN}>API/Web3 Guide - EN</ExternalLink>
-            <ExternalLink href={PUBLIC.apiGuideIT}>API/Web3 Guide - IT</ExternalLink>
+
+            <ExternalLink href={PUBLIC.apiGuideEN}>
+              API/Web3 Guide - EN
+            </ExternalLink>
+
+            <ExternalLink href={PUBLIC.apiGuideIT}>
+              API/Web3 Guide - IT
+            </ExternalLink>
           </div>
+
           <div style={{ ...card, marginTop: 16 }}>
-            <h3 style={{ marginTop: 0 }}>Official documentation</h3>
-            <ExternalLink href={PUBLIC.docsEN}>Official Documentation - EN</ExternalLink>
-            <ExternalLink href={PUBLIC.docsIT}>Official Documentation - IT</ExternalLink>
+            <h3 style={{ marginTop: 0 }}>{t.officialDocs}</h3>
+
+            <ExternalLink href={PUBLIC.docsEN}>
+              Official Documentation - EN
+            </ExternalLink>
+
+            <ExternalLink href={PUBLIC.docsIT}>
+              Documentazione ufficiale - IT
+            </ExternalLink>
           </div>
+
           <div style={{ ...card, marginTop: 16 }}>
-            <h3 style={{ marginTop: 0 }}>Public Web3 security boundary</h3>
+            <h3 style={{ marginTop: 0 }}>{t.securityBoundary}</h3>
+
             <ul style={{ lineHeight: 1.8, color: '#AED6F1' }}>
-              <li>User transaction signing is client-side.</li>
-              <li>User private keys are not sent to the public RPC service.</li>
-              <li>Founder keys are not used for user wallet operations.</li>
-              <li>Validator keys are not used for user wallet operations.</li>
-              <li>Administrative private-key signing APIs are not public.</li>
+              {t.security.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           </div>
         </>
