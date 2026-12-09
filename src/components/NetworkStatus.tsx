@@ -17,7 +17,7 @@ export function NetworkStatus({language='en'}:{language?:Language}){
     {error && !loading && <div className="hb-alert">{t.cached}</div>}
     {loading && <p className="hb-muted">{t.connecting}</p>}
     {status && <div className="hb-grid">{[
-      [t.height,fmt(status.blockHeight)],[t.peers,fmt(status.peers)],[t.tps,fmt(status.tps)],[t.chain,String(status.chainId)],[t.version,status.version==='HashBurst/HVM-Network/EVM-Cancun'?<>HVM-Network<br/><small>EVM-Cancun Version</small></>:status.version]
+      [t.height,fmt(status.blockHeight)],[t.peers,fmt(status.peers)],[t.tps,fmt(status.tps)],[t.chain,String(status.chainId)],[status.version==='HashBurst/HVM-Network/EVM-Cancun'?'v1.0.1':t.version,status.version==='HashBurst/HVM-Network/EVM-Cancun'?'HVM-Network':status.version]
     ].map(([label,value])=><div className="hb-card" key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>}
     {blocks.length>0 && <section><h3>{t.blocks}</h3><div className="hb-table-wrap"><table><thead><tr>{['#','Hash',t.miner,'TX',t.time].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
       {blocks.map(b=><tr key={b.hash}><td>{fmt(b.number)}</td><td><code>{b.hash.slice(0,12)}...</code></td><td><code>{b.miner.slice(0,10)}...</code></td><td>{fmt(b.transactions)}</td><td>{fmtTime(b.timestamp)}</td></tr>)}
