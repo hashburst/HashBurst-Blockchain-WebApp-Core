@@ -66,3 +66,56 @@ The application does not supply production pins or certify the provenance
 of a user-selected trust file. Export the resulting encrypted .hbmove
 archive separately from .hbvault; restoring it to the same personal
 identity recovers a local preview only and does not revalidate live status.
+
+## LF03 — isolated backup, individual transfer, storage preview
+
+`tools/restore-legacy-backup.zsh BACKUP_DIR AGE_IDENTITY NEW_CONTAINER SOURCE_IMAGE_DIGEST`
+is intended for a local Docker Desktop context. It checks the encrypted
+capture manifest, restores to a fresh disconnected MySQL container using the
+explicit source image digest, compares the count inventory, checks tables,
+disables networking, events and logging, sets super-read-only, and writes a
+private restore receipt. The restored database is plaintext within Docker
+storage and must stay on the operator's protected machine. A receipt is a
+local operator assertion, not a signed production source attestation. Do not
+reuse a failed container; preserve the capture and review the private log.
+
+`tools/export-legacy-transfer.py` requires a matching private restore receipt,
+capture digests, exact container/image identity, local Docker socket,
+disconnected network, read-only MySQL policy, and count inventory. It reads
+only the single operator-selected email and recognized license scope using
+the existing users/ licenses_users/ licenses joins. It does not retrieve legacy
+credentials or infer ownership. A separately reviewed private wallet map of
+shape `{"user_id": <integer>, "wallets": {...}}` is mandatory and must match
+the selected record; wallet data are not reconstructed arbitrarily from a
+SQL dump. The optional profile name is left empty unless a future reviewed
+source supplies it. The sanitized transfer is encrypted to a supplied age
+recipient, with atomic non-overwrite and no raw data in stdout. The operator
+can decrypt the individual ciphertext locally for the WebApp import, never
+upload it to a public service. Real authority, wallet ownership and current
+revocation evidence remain separate gates.
+
+The WebApp accepts the native Foundation enrollment response
+(`foundationResponse: {certificate, signature}`) in a private proof bundle
+with the separately signed migration binding, or the pre-existing
+`certificate: {payload, signature}` representation, never both. This is a
+wire adapter only; the independently verified authority keys and approved
+terms still must be provided. No automatic enrollment or rotation is added.
+Revocation requires a separately authorized decision, current proof status,
+confirmed replacement binding and recoverable rollback; no credential mutation
+is implemented by LF03.
+
+The offline storage preview wraps the authenticated encrypted vault and
+migration archive in another encrypted envelope and calculates a CIDv1
+raw/sha2-256 for the exact downloaded bytes. It checks an explicit local
+byte limit, not a granted infrastructure quota. The private CID and archive
+must be held by the user. Local recovery checks the CID, decrypts the outer
+envelope and verifies the unchanged inner pair. The browser can then download
+both still-encrypted inner files for ordinary restore. No pin, upload, IPFS
+gateway, quota allocation, entitlement or public advertisement is performed.
+The intended raw-block CID is not a UnixFS directory/file DAG root; any
+future storage consumer must verify the exact block and authorized policy.
+
+CI tests the exporter using synthetic fixtures, plus actual MySQL and age in
+a disposable, isolated runner container. This never establishes acceptance of
+an operator's restored production data. Storage preview is a cryptographic
+local regression, not live IPFS storage acceptance.

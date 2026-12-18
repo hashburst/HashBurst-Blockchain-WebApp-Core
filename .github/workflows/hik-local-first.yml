@@ -11,6 +11,11 @@ on:
       - 'src/components/LocalMigration.tsx'
       - 'src/App.tsx'
       - 'tests/hik-*'
+      - 'tools/export-legacy-transfer.py'
+      - 'tools/restore-legacy-backup.zsh'
+      - 'src/lib/personalStorage.ts'
+      - 'src/lib/foundationResponse.ts'
+      - 'src/components/PersonalStorage.tsx'
       - 'tests/wallet-key.mjs'
       - 'package*.json'
       - '.github/workflows/hik-local-first.yml'
@@ -49,6 +54,8 @@ jobs:
           HB_INSTALLER_SOURCE: ${{ github.workspace }}/installer-contract
       - run: npm run build
       - name: Real browser desktop and mobile emulation
+        env:
+          HB_INSTALLER_SOURCE: ${{ github.workspace }}/installer-contract
         run: |
           if command -v google-chrome >/dev/null 2>&1; then
             HB_BROWSER_CHANNEL=chrome node tests/hik-browser.mjs
@@ -56,3 +63,21 @@ jobs:
             npx playwright install --with-deps chromium
             node tests/hik-browser.mjs
           fi
+
+  legacy-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 tests/hik-exporter.py
+      - name: Install local test tools
+        run: |
+          if ! command -v zsh >/dev/null || ! command -v age >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y zsh age
+          fi
+      - run: zsh -n tools/restore-legacy-backup.zsh
+      - name: Isolated MySQL and age acceptance (synthetic data)
+        run: zsh tests/hik-restore-real.zsh

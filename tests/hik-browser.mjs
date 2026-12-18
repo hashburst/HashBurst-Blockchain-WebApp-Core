@@ -4,6 +4,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { chromium, devices } from 'playwright';
+import { spawnSync } from 'node:child_process';
+import { openHIK } from '../src/lib/hik.ts';
+import { rawBlockCid } from '../src/lib/personalStorage.ts';
 const root = resolve('dist');
 const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
 const server = createServer(async (req,res) => {
@@ -93,6 +96,57 @@ try {
   assert.equal(JSON.stringify(request).includes('synthetic-reference'),false);
   assert.deepEqual(await persisted(page),stored);
   console.log('LF02_REAL_CHROMIUM_PRIVATE_REQUEST=PASS');
+  // The issuer receives ONLY an ephemeral synthetic subject for this browser test.
+  const testHik=await openHIK(stored.hik,pass);
+  const proofProcess=spawnSync('python3',['tests/hik-migration-issuer.py','issue-active'],{
+    input:JSON.stringify({request,test_seed:Buffer.from(testHik.keys.foundation,'base64').toString('hex')}),
+    encoding:'utf8',timeout:30000
+  });
+  assert.equal(proofProcess.status,0,'Synthetic Foundation issue failed');
+  const {certificate,binding,trust}=JSON.parse(proofProcess.stdout);
+  const fixtureFile=(name,value)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+  await page.getByLabel('Migration action').selectOption('accept');
+  await page.getByLabel('Reviewed personal record').setInputFiles(fixtureFile('transfer.json',transfer));
+  await page.getByLabel('Certificate and binding proofs').setInputFiles(fixtureFile('proof.json',{foundationResponse:{certificate:certificate.payload,signature:certificate.signature},binding}));
+  await page.getByLabel('Trust policy verified from an independent source').setInputFiles(fixtureFile('trust.json',trust));
+  await page.getByLabel('Migration password').fill(pass);
+  await page.getByRole('checkbox',{name:/I verified the source/}).check();
+  await page.getByRole('button',{name:'Proceed locally'}).click();
+  const savedButton=page.getByRole('button',{name:'Download encrypted migration archive'});
+  await savedButton.waitFor();
+  const migrationDownload=page.waitForEvent('download');
+  await savedButton.click();
+  const migrationBytes=await readFile(await (await migrationDownload).path());
+  assert.equal(migrationBytes.toString().includes(email),false);
+  assert.deepEqual(await persisted(page),stored);
+  console.log('LF03_REAL_CHROMIUM_SIGNED_MIGRATION_PREVIEW=PASS');
+  await page.getByLabel('Storage backup password').fill(pass);
+  const storageDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Proceed offline'}).click();
+  const storageBytes=await readFile(await (await storageDownload).path());
+  const cid=await rawBlockCid(new Uint8Array(storageBytes));
+  assert.equal(storageBytes.toString().includes(email),false);
+  await page.getByText(cid,{exact:true}).waitFor();
+  // Fresh browser context with no prior vault: recover ciphertext pair.
+  const recovery=await context();
+  const restore=await recovery.newPage();
+  restore.setDefaultTimeout(120000);
+  await identity(restore);
+  await restore.getByLabel('Encrypted storage archive').setInputFiles({name:'fixture.hbstorage',mimeType:'application/octet-stream',buffer:storageBytes});
+  await restore.getByLabel('Expected CID (kept privately)').fill(cid);
+  await restore.getByLabel('Storage backup password').fill(pass);
+  await restore.getByRole('button',{name:'Proceed offline'}).click();
+  const vaultButton=restore.getByRole('button',{name:'Download recovered vault'});
+  await vaultButton.waitFor();
+  const recoveredVault=restore.waitForEvent('download');
+  await vaultButton.click();
+  assert.deepEqual(JSON.parse(await readFile(await (await recoveredVault).path(),'utf8')),stored);
+  const recoveredMigration=restore.waitForEvent('download');
+  await restore.getByRole('button',{name:'Download recovered migration'}).click();
+  assert.deepEqual(JSON.parse(await readFile(await (await recoveredMigration).path(),'utf8')),JSON.parse(migrationBytes.toString()));
+  await recovery.close();
+  console.log('LF03_REAL_CHROMIUM_ENCRYPTED_STORAGE_RECOVERY=PASS');
+
   const mobile = await context(devices['Pixel 7']);
   const phone = await mobile.newPage();
   phone.setDefaultTimeout(120000);

@@ -34,15 +34,16 @@ with tempfile.TemporaryDirectory() as tmp:
     challenge = authority.issue(public(subject).hex(), "a" * 64, "en")
     cert, sig = authority.enroll(challenge, subject.sign(message(challenge)))
     assert authority.check(cert, sig)
-    authority.revoke(cert["serial"])
-    try:
-        authority.check(cert, sig)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("Revocation not enforced")
+    if sys.argv[1] != "issue-active":
+        authority.revoke(cert["serial"])
+        try:
+            authority.check(cert, sig)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Revocation not enforced")
     authority.close()
-    # Offline consumer cannot check this revocation: proof remains preview-only.
+    # Offline consumer cannot check current revocation: proof remains preview-only.
     payload = {**item["request"], "foundation_serial": cert["serial"],
                "issued": int(time.time()), "expires": int(time.time()) + 600}
     print(json.dumps({"certificate": {"payload": cert, "signature": sig.hex()},

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createBackup, parseBackup, parseHIK, unlockBackup, type PersonalBackup, type Profile } from '../lib/hik';
 import { addPersonal, readPersonal } from '../lib/personalStore';
+import { PersonalStorage } from './PersonalStorage';
 import { LocalMigration } from './LocalMigration';
 import type { Language } from '../lib/i18n';
 
@@ -119,6 +120,7 @@ export function PersonalIdentity({ language }: { language: Language }) {
       <button className="hb-button" onClick={() => download(backup.hik, 'hashburst-identity.hbks')}>{t('Esporta HIK', 'Export HIK')}</button>
     </div>}
     {message && <p role="status">{message}</p>}
+    {ready && !backup && <PersonalStorage language={language}/>}
     {backup && <LocalMigration backup={backup} language={language}/>}
   </section>;
 }

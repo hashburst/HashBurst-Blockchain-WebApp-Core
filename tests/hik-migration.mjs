@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process';
 import 'fake-indexeddb/auto';
 import { createBackup, openHIK } from '../src/lib/hik.ts';
 import { acceptMigrationPreview, prepareMigrationRequest, restoreMigrationPreview, validateTransfer } from '../src/lib/localMigration.ts';
+import { foundationResponse, migrationProofBundle } from '../src/lib/foundationResponse.ts';
+import { preparePersonalStorage, rawBlockCid, recoverPersonalStorage } from '../src/lib/personalStorage.ts';
 import { addPersonal, readPersonal, addMigrationPreview, readMigration, restoreStoredMigration } from '../src/lib/personalStore.ts';
 
 const password = 'synthetic-migration-only';
@@ -18,6 +20,12 @@ const result = spawnSync('python3', ['tests/hik-migration-issuer.py', 'issue'], 
 });
 assert.equal(result.status, 0, 'Pinned Foundation issuer test failed');
 const {certificate, binding, trust} = JSON.parse(result.stdout);
+const native = {certificate:certificate.payload,signature:certificate.signature};
+assert.deepEqual(foundationResponse(native),certificate);
+assert.deepEqual(migrationProofBundle({foundationResponse:native,binding}),{certificate,binding});
+assert.throws(()=>migrationProofBundle({certificate,foundationResponse:native,binding}));
+assert.throws(()=>foundationResponse({...native,issuer:'untrusted'}));
+console.log('LF03_EXISTING_FOUNDATION_RESPONSE_ADAPTER=PASS');
 assert.deepEqual(validateTransfer(transfer), transfer);
 for (const x of [
   {...transfer, apikey: 'synthetic'}, {...transfer, type: ['node','node']},
@@ -65,3 +73,21 @@ console.log('LF02_ENCRYPTED_MIGRATION_ARCHIVE_RESTORE=PASS');
 console.log('LF02_FOUNDATION_AND_WORKER_PREVIEW_PROOF=PASS');
 console.log('LF02_TAMPER_EXPIRY_WRONG_IDENTITY_PAYOUT_REFUSAL=PASS');
 console.log('LF02_CURRENT_REVOCATION_AND_PRODUCTION_AUTHORIZATION=NOT_TESTED');
+
+// The storage archive is a ciphertext-only raw block. No network or pin.
+assert.equal(await rawBlockCid(new Uint8Array()),'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku');
+const storage = await preparePersonalStorage(backup,envelope,password,65536);
+assert.equal(storage.publishAuthorized,false);
+assert.equal(storage.storagePolicyVerified,false);
+assert.equal(storage.size,storage.bytes.length);
+assert.equal(new TextDecoder().decode(storage.bytes).includes(profile.email),false);
+assert.deepEqual(await recoverPersonalStorage(storage.bytes,storage.cid,password),{backup,migration:envelope,state:'local-preview-only'});
+const tamper=new Uint8Array(storage.bytes);
+tamper[10]^=1;
+await assert.rejects(recoverPersonalStorage(tamper,storage.cid,password));
+await assert.rejects(recoverPersonalStorage(storage.bytes,storage.cid,'incorrect-password'));
+await assert.rejects(preparePersonalStorage(backup,envelope,password,1));
+assert.deepEqual(await readPersonal(),backup);
+assert.deepEqual(await readMigration(),envelope);
+console.log('LF03_ENCRYPTED_RAW_CID_ARCHIVE_RECOVERY=PASS');
+console.log('LF03_STORAGE_QUOTA_AND_PIN_AUTHORIZATION=NOT_TESTED');

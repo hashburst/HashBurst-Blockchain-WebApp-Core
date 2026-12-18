@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Envelope, type PersonalBackup } from '../lib/hik';
+import { migrationProofBundle } from '../lib/foundationResponse';
+import { PersonalStorage } from './PersonalStorage';
 import { prepareMigrationRequest, type Trust } from '../lib/localMigration';
 import { addMigrationPreview, readMigration, restoreStoredMigration } from '../lib/personalStore';
 import type { Language } from '../lib/i18n';
@@ -49,7 +51,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
           const request=await prepareMigrationRequest(backup,pwd,record,nonce);
           if(mounted.current)download(request,'hashburst-private-migration-request.json');
         } else {
-          const bundle=await readFile(proof) as {certificate:unknown;binding:unknown};
+          const bundle=migrationProofBundle(await readFile(proof));
           const trust=await readFile(trustFile) as Trust;
           const result=await addMigrationPreview(backup,pwd,record,bundle.certificate,bundle.binding,trust);
           if(mounted.current)setSaved(result);
@@ -67,6 +69,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
     <h3>{t('Trasferimento locale (anteprima)','Local transfer (preview)')}</h3>
     <p>{t('Solo record individuale revisionato e prove autorizzate. Nessuna rotazione, modifica dei payout o attivazione.','Reviewed single-person record and authorized proofs only. No rotation, payout changes or activation.')}</p>
     {saved && <button className="hb-button" onClick={()=>download(saved,'hashburst-personal-migration.hbmove')}>{t('Scarica archivio migrazione cifrato','Download encrypted migration archive')}</button>}
+    {saved && <PersonalStorage backup={backup} migration={saved} language={language}/>}
     {ready && !saved && <form onSubmit={submit}>
       <label className="hb-field">{t('Operazione migrazione','Migration action')}
         <select value={mode} disabled={busy} onChange={e=>{setMode(e.target.value as typeof mode);setTransfer(undefined);setProof(undefined);setTrustFile(undefined);setPassword('');setReviewed(false);}}>

@@ -201,3 +201,11 @@ export async function sealMigrationPreview(value: unknown, password: string): Pr
 export async function openMigrationPreview(box: unknown, password: string): Promise<unknown> {
   return open(box, password, MIGRATION_FORMAT);
 }
+
+export const STORAGE_FORMAT = 'hashburst-personal-storage-preview-v1';
+export async function sealStoragePreview(value: unknown, password: string): Promise<Envelope> {
+  return seal(value, password, STORAGE_FORMAT);
+}
+export async function openStoragePreview(box: unknown, password: string): Promise<unknown> {
+  return open(box, password, STORAGE_FORMAT);
+}
