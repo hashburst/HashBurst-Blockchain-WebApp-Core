@@ -72,12 +72,15 @@ identity recovers a local preview only and does not revalidate live status.
 `tools/restore-legacy-backup.zsh BACKUP_DIR AGE_IDENTITY NEW_CONTAINER SOURCE_IMAGE_DIGEST`
 is intended for a local Docker Desktop context. It checks the encrypted
 capture manifest, restores to a fresh disconnected MySQL container using the
-explicit source image digest, compares the count inventory, checks tables,
+explicit source image digest, compares the count inventory, checks every base table and view using server-side CHECK TABLE through the existing mysql client,
 disables networking, events and logging, sets super-read-only, and writes a
 private restore receipt. The restored database is plaintext within Docker
 storage and must stay on the operator's protected machine. A receipt is a
 local operator assertion, not a signed production source attestation. Do not
-reuse a failed container; preserve the capture and review the private log.
+reuse an unchecked failed container; preserve the capture and review the private log.
+After observing SOURCE_RESTORE_INVENTORY=PASS, an explicit fifth argument
+--resume-checked-import may recheck the same isolated image/container without
+reimporting; absent that prior import evidence, do not use resume.
 
 `tools/export-legacy-transfer.py` requires a matching private restore receipt,
 capture digests, exact container/image identity, local Docker socket,

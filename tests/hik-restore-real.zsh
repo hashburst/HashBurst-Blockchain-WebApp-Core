@@ -41,6 +41,12 @@ PY
 printf '%s\n' 'SOURCE_SNAPSHOT=4:0:1:1:0:0:2:3:2:0' 'SOURCE_EXPORT=PASS' > "$D/acquisition.private.log"
 (cd "$D"; shasum -a 256 middleware.sql.age inventory.sql acquisition.private.log > SHA256SUMS)
 zsh tools/restore-legacy-backup.zsh "$D" "$D/fixture.identity" "$C" "$IMAGE"
+# Exercise the repair path using the same synthetic imported data, no second import.
+mv "$D/restore.receipt" "$D/fixture-initial.receipt"
+docker --context desktop-linux stop "$C" >/dev/null
+zsh tools/restore-legacy-backup.zsh "$D" "$D/fixture.identity" "$C" "$IMAGE" --resume-checked-import
+cmp "$D/fixture-initial.receipt" "$D/restore.receipt"
+echo 'LF03_SYNTHETIC_RESTORE_RESUME=PASS'
 python3 - "$D" "$RECIPIENT" <<'PY'
 import importlib.util
 import json
