@@ -192,3 +192,12 @@ export async function signEnrollmentChallenge(hik: HIK, value: unknown, termsDig
   const payload = JSON.stringify(Object.fromEntries(Object.keys(c).sort().map(k => [k, c[k]])));
   return hex(new Uint8Array(await crypto.subtle.sign('Ed25519', key, utf8.encode(payload))));
 }
+
+export const MIGRATION_FORMAT = 'hashburst-local-migration-preview-v1';
+/** A separate encrypted format: never changes the existing vault or HIK. */
+export async function sealMigrationPreview(value: unknown, password: string): Promise<Envelope> {
+  return seal(value, password, MIGRATION_FORMAT);
+}
+export async function openMigrationPreview(box: unknown, password: string): Promise<unknown> {
+  return open(box, password, MIGRATION_FORMAT);
+}

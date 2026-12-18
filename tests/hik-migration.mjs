@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import 'fake-indexeddb/auto';
+import { createBackup, openHIK } from '../src/lib/hik.ts';
+import { acceptMigrationPreview, prepareMigrationRequest, restoreMigrationPreview, validateTransfer } from '../src/lib/localMigration.ts';
+import { addPersonal, readPersonal, addMigrationPreview, readMigration, restoreStoredMigration } from '../src/lib/personalStore.ts';
+
+const password = 'synthetic-migration-only';
+const profile = {displayName: 'Synthetic transfer', email: 'test@example.invalid'};
+const transfer = {profile, type: ['node', 'hpc'], wallets: {BTC: ['fixture-a', 'fixture-a', 'fixture-b'], HBT: 'fixture-hbt'}};
+const backup = await createBackup(profile, password);
+const hik = await openHIK(backup.hik, password);
+const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
+const request = await prepareMigrationRequest(backup, password, transfer, nonce);
+const result = spawnSync('python3', ['tests/hik-migration-issuer.py', 'issue'], {
+  input: JSON.stringify({request, test_seed: Buffer.from(hik.keys.foundation,'base64').toString('hex')}),
+  encoding: 'utf8', timeout: 30000
+});
+assert.equal(result.status, 0, 'Pinned Foundation issuer test failed');
+const {certificate, binding, trust} = JSON.parse(result.stdout);
+assert.deepEqual(validateTransfer(transfer), transfer);
+for (const x of [
+  {...transfer, apikey: 'synthetic'}, {...transfer, type: ['node','node']},
+  {...transfer, wallets: {HBT: 'a'.repeat(64)}}, {...transfer, wallets: {UNKNOWN: 'fixture'}},
+  {...transfer, wallets: {BTC: []}}, [transfer]
+]) assert.throws(() => validateTransfer(x));
+assert.equal(JSON.stringify(request).includes(profile.email), false);
+assert.equal(request.activation_authorized, false);
+assert.equal(request.payout_change_authorized, false);
+await addPersonal(backup, password);
+const envelope = await addMigrationPreview(backup, password, transfer, certificate, binding, trust);
+assert.deepEqual(await readMigration(), envelope);
+assert.deepEqual(await restoreMigrationPreview(backup, password, envelope), {transfer, state:'local-preview-only'});
+assert.deepEqual(await readPersonal(), backup);
+assert.equal(JSON.stringify(envelope).includes(profile.email), false);
+await assert.rejects(addMigrationPreview(backup, password, transfer, certificate, binding, trust));
+assert.deepEqual(await readMigration(), envelope);
+console.log('LF02_ENCRYPTED_TRANSFER_NO_OVERWRITE=PASS');
+const invalid = [
+  [transfer, certificate, binding, {...trust, foundationIssuer: '0'.repeat(64)}],
+  [transfer, certificate, binding, {...trust, migrationIssuer: '0'.repeat(64)}],
+  [transfer, {...certificate, payload:{...certificate.payload, activation_authorized:true}}, binding, trust],
+  [transfer, certificate, {...binding, payload:{...binding.payload, worker_id:'0'.repeat(32)}}, trust],
+  [transfer, certificate, {...binding, payload:{...binding.payload, payout_change_authorized:true}}, trust],
+  [{...transfer,wallets:{...transfer.wallets, HBT:'changed'}}, certificate, binding, trust]
+];
+for (const args of invalid) await assert.rejects(acceptMigrationPreview(backup,password,...args));
+await assert.rejects(acceptMigrationPreview(backup,password,transfer,certificate,binding,trust,binding.payload.expires));
+await assert.rejects(restoreMigrationPreview(backup,'incorrect-password',envelope));
+const another = await createBackup(profile,password);
+await assert.rejects(restoreMigrationPreview(another,password,envelope));
+const corrupt = {...envelope, ciphertext:(envelope.ciphertext[0]==='A'?'B':'A')+envelope.ciphertext.slice(1)};
+await assert.rejects(restoreMigrationPreview(backup,password,corrupt));
+assert.deepEqual(await readPersonal(), backup);
+assert.deepEqual(await readMigration(), envelope);
+// Simulate restoring encrypted backups on a different local browser.
+await new Promise((ok,bad)=>{const req=indexedDB.deleteDatabase('hashburst_personal_vault');req.onsuccess=ok;req.onerror=req.onblocked=bad;});
+await addPersonal(backup,password);
+assert.equal(await readMigration(),undefined);
+await restoreStoredMigration(backup,password,envelope);
+assert.deepEqual(await readMigration(),envelope);
+assert.deepEqual(await readPersonal(),backup);
+await assert.rejects(restoreStoredMigration(backup,password,envelope));
+console.log('LF02_ENCRYPTED_MIGRATION_ARCHIVE_RESTORE=PASS');
+console.log('LF02_FOUNDATION_AND_WORKER_PREVIEW_PROOF=PASS');
+console.log('LF02_TAMPER_EXPIRY_WRONG_IDENTITY_PAYOUT_REFUSAL=PASS');
+console.log('LF02_CURRENT_REVOCATION_AND_PRODUCTION_AUTHORIZATION=NOT_TESTED');

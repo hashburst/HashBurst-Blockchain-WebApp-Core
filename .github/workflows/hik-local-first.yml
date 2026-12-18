@@ -5,8 +5,10 @@ on:
   pull_request:
     paths:
       - 'src/lib/hik.ts'
+      - 'src/lib/localMigration.ts'
       - 'src/lib/personalStore.ts'
       - 'src/components/PersonalIdentity.tsx'
+      - 'src/components/LocalMigration.tsx'
       - 'src/App.tsx'
       - 'tests/hik-*'
       - 'tests/wallet-key.mjs'
@@ -42,4 +44,15 @@ jobs:
       - run: node --experimental-strip-types tests/hik-local.mjs
         env:
           HB_INSTALLER_SOURCE: ${{ github.workspace }}/installer-contract
+      - run: node --experimental-strip-types tests/hik-migration.mjs
+        env:
+          HB_INSTALLER_SOURCE: ${{ github.workspace }}/installer-contract
       - run: npm run build
+      - name: Real browser desktop and mobile emulation
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            HB_BROWSER_CHANNEL=chrome node tests/hik-browser.mjs
+          else
+            npx playwright install --with-deps chromium
+            node tests/hik-browser.mjs
+          fi

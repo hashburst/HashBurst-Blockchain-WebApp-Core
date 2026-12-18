@@ -1,0 +1,115 @@
+/** Real Chromium browser acceptance on the built app; mobile is emulation, not hardware. */
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname, sep } from 'node:path';
+import { chromium, devices } from 'playwright';
+const root = resolve('dist');
+const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
+const server = createServer(async (req,res) => {
+  try {
+    const path = new URL(req.url,'http://127.0.0.1').pathname;
+    if (!path.startsWith('/web3/')) throw new Error();
+    const file = resolve(root, path.slice(6) || 'index.html');
+    if (!file.startsWith(root+sep)) throw new Error();
+    res.writeHead(200, {'Content-Type':mime[extname(file)] || 'application/octet-stream'});
+    res.end(await readFile(file));
+  } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin = 'http://127.0.0.1:'+server.address().port;
+const pass = 'synthetic-browser-only-passphrase';
+const name = 'Synthetic browser fixture', email = 'browser@example.invalid';
+let browser;
+async function context(options = {}) {
+  const ctx = await browser.newContext({ ...options, acceptDownloads:true, serviceWorkers:'block' });
+  await ctx.route('**/*', route => {
+    if (new URL(route.request().url()).origin === origin) return route.continue();
+    return route.abort();
+  });
+  return ctx;
+}
+async function identity(page) {
+  await page.goto(origin+'/web3/');
+  await page.getByRole('button',{name:'Identity',exact:true}).click();
+  await page.getByRole('heading',{name:'Personal identity'}).waitFor();
+}
+async function unlock(page, password) {
+  await page.getByLabel('Keystore password (minimum 12 characters)').fill(password);
+  await page.getByRole('button',{name:'Unlock',exact:true}).click();
+}
+async function persisted(page) {
+  return page.evaluate(async () => {
+    const db = await new Promise((ok,bad)=>{ const x=indexedDB.open('hashburst_personal_vault',1); x.onsuccess=()=>ok(x.result); x.onerror=()=>bad(); });
+    try { return await new Promise((ok,bad)=>{
+      const x=db.transaction('encrypted','readonly').objectStore('encrypted').get('personal');
+      x.onsuccess=()=>ok(x.result); x.onerror=()=>bad();
+    }); } finally { db.close(); }
+  });
+}
+try {
+  browser = await chromium.launch(process.env.HB_BROWSER_CHANNEL ? {channel:process.env.HB_BROWSER_CHANNEL} : {});
+  const desktop = await context();
+  const page = await desktop.newPage();
+  page.setDefaultTimeout(120000);
+  await identity(page);
+  await page.getByLabel('Display name (optional)').fill(name);
+  await page.getByLabel('Email (optional)').fill(email);
+  await page.getByLabel('Keystore password (minimum 12 characters)').fill(pass);
+  await page.getByLabel('Repeat password').fill(pass);
+  await page.getByRole('button',{name:'Save encrypted vault'}).click();
+  await page.getByRole('status').filter({hasText:'Encrypted vault saved'}).waitFor();
+  const stored = await persisted(page);
+  assert.deepEqual(Object.keys(stored).sort(),['hik','type','vault','version']);
+  for (const x of [name,email,pass]) assert.equal(JSON.stringify(stored).includes(x),false);
+  for (const env of [stored.hik,stored.vault]) assert.deepEqual(Object.keys(env).sort(),['ciphertext','format','nonce','salt']);
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download personal backup'}).click();
+  const download = await downloaded;
+  const bytes = await readFile(await download.path());
+  assert.deepEqual(JSON.parse(bytes.toString()),stored);
+  await identity(page);
+  await unlock(page,'incorrect-browser-password');
+  await page.getByRole('status').filter({hasText:'Operation failed'}).waitFor();
+  await unlock(page,pass);
+  await page.getByText('Email: '+email,{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Lock',exact:true}).click();
+  await page.getByText('Email: '+email,{exact:true}).waitFor({state:'hidden'});
+  assert.deepEqual(await persisted(page),stored);
+  console.log('LF02_REAL_CHROMIUM_DESKTOP_VAULT_RELOAD=PASS');
+  const transfer = {profile:{displayName:name,email}, type:['node'],wallets:{HBT:'synthetic-reference'}};
+  await page.getByLabel('Reviewed personal record').setInputFiles({name:'transfer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(transfer))});
+  await page.getByLabel('Migration password').fill(pass);
+  await page.getByRole('checkbox',{name:/I verified the source/}).check();
+  const requestDownload = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Proceed locally'}).click();
+  const request = JSON.parse(await readFile(await (await requestDownload).path(),'utf8'));
+  assert.equal(request.domain,'hashburst-local-worker-binding-preview-v1');
+  assert.equal(request.activation_authorized,false);
+  assert.equal(request.payout_change_authorized,false);
+  assert.match(request.worker_id,/^[a-f0-9]{32}$/);
+  assert.match(request.transfer_sha256,/^[a-f0-9]{64}$/);
+  assert.equal(JSON.stringify(request).includes(email),false);
+  assert.equal(JSON.stringify(request).includes('synthetic-reference'),false);
+  assert.deepEqual(await persisted(page),stored);
+  console.log('LF02_REAL_CHROMIUM_PRIVATE_REQUEST=PASS');
+  const mobile = await context(devices['Pixel 7']);
+  const phone = await mobile.newPage();
+  phone.setDefaultTimeout(120000);
+  await identity(phone);
+  await phone.getByLabel('Action').selectOption('backup');
+  await phone.getByLabel('Encrypted file').setInputFiles({name:'fixture.hbvault',mimeType:'application/json',buffer:bytes});
+  await phone.getByLabel('Keystore password (minimum 12 characters)').fill(pass);
+  await phone.getByRole('button',{name:'Save encrypted vault'}).click();
+  await phone.getByRole('status').filter({hasText:'Encrypted vault saved'}).waitFor();
+  assert.deepEqual(await persisted(phone),stored);
+  await unlock(phone,pass);
+  await phone.getByText('Email: '+email,{exact:true}).waitFor();
+  await phone.getByRole('button',{name:'Lock',exact:true}).click();
+  console.log('LF02_REAL_CHROMIUM_MOBILE_EMULATION_RESTORE=PASS');
+  console.log('LF02_PHYSICAL_MOBILE_DEVICE=NOT_TESTED');
+  await mobile.close(); await desktop.close();
+} finally {
+  await browser?.close();
+  await new Promise(r=>server.close(r));
+}
