@@ -1,0 +1,45 @@
+name: HIK local-first compatibility
+on:
+  push:
+    branches: ['feature/hik-local-first-identity']
+  pull_request:
+    paths:
+      - 'src/lib/hik.ts'
+      - 'src/lib/personalStore.ts'
+      - 'src/components/PersonalIdentity.tsx'
+      - 'src/App.tsx'
+      - 'tests/hik-*'
+      - 'tests/wallet-key.mjs'
+      - 'package*.json'
+      - '.github/workflows/hik-local-first.yml'
+permissions:
+  contents: read
+jobs:
+  local-first:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: hashburst/node-installer
+          ref: 52b9bd615f8541efb5ef15d634996116c8f91897
+          path: installer-contract
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install cryptography==50.0.0
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node --experimental-strip-types tests/wallet-key.mjs
+      - run: node --experimental-strip-types tests/hik-local.mjs
+        env:
+          HB_INSTALLER_SOURCE: ${{ github.workspace }}/installer-contract
+      - run: npm run build
