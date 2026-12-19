@@ -1,5 +1,5 @@
 /** Offline preparation only. Neither an issuer nor an authorization decision. */
-import { foundationPublic, openHIK, openVault, validateBackup, sealMigrationPreview, openMigrationPreview, type Profile } from './hik.ts';
+import { foundationPublic, openHIK, openVault, validateBackup, sealMigrationPreview, openMigrationPreview, sealTransferDraft, openTransferDraft, type Profile } from './hik.ts';
 
 const encoder = new TextEncoder();
 const coins = ['BTC', 'BCH', 'DOGE', 'LTC', 'XMR', 'DASH', 'ETC', 'RVN', 'HBT'] as const;
@@ -76,19 +76,53 @@ async function transferCommitment(transfer: PersonalTransfer, salt: string) {
   // The request and its digest remain private; do not publish them.
   return digest('hashburst-local-personal-transfer-v1:' + salt + ':' + JSON.stringify(transfer));
 }
-export async function prepareMigrationRequest(backup: unknown, password: string, value: unknown, nonce: string) {
+async function requestFor(c: Awaited<ReturnType<typeof localContext>>, transfer: PersonalTransfer, nonce: string) {
   if (!hex(nonce, 64)) throw new Error('Invalid migration nonce');
-  const c = await localContext(backup, password);
   return {
     domain: DOMAIN, subject: c.subject, worker_id: c.worker_id, candidate_sha256: c.candidate_sha256,
-    transfer_sha256: await transferCommitment(validateTransfer(value), nonce), nonce,
-    activation_authorized: false, payout_change_authorized: false,
+    transfer_sha256: await transferCommitment(transfer, nonce), nonce,
+    activation_authorized: false as const, payout_change_authorized: false as const,
   };
+}
+export async function prepareMigrationRequest(backup: unknown, password: string, value: unknown, nonce: string) {
+  return requestFor(await localContext(backup, password), validateTransfer(value), nonce);
+}
+/** Keep the reviewed individual transfer encrypted while awaiting the independently recognized issuers. */
+export async function prepareTransferDraft(backup: unknown, password: string, value: unknown, nonce: string) {
+  const c = await localContext(backup, password);
+  const transfer = validateTransfer(value);
+  const request = await requestFor(c, transfer, nonce);
+  const envelope = await sealTransferDraft({ transfer, nonce, subject: c.subject,
+    vault_binding: c.vault_binding, worker_id: c.worker_id, candidate_sha256: c.candidate_sha256,
+    state: 'awaiting-authority' }, password);
+  return { envelope, request };
+}
+export async function restoreTransferDraft(backup: unknown, password: string, envelope: unknown) {
+  const c = await localContext(backup, password);
+  const r = obj(await openTransferDraft(envelope, password), ['transfer','nonce','subject',
+    'vault_binding','worker_id','candidate_sha256','state']);
+  if (r.state !== 'awaiting-authority' || r.subject !== c.subject || r.vault_binding !== c.vault_binding ||
+      r.worker_id !== c.worker_id || r.candidate_sha256 !== c.candidate_sha256 || !hex(r.nonce,64))
+    throw new Error('Draft identity mismatch');
+  const transfer = validateTransfer(r.transfer);
+  return { transfer, request: await requestFor(c,transfer,r.nonce), state:'awaiting-authority' as const };
+}
+export async function acceptDraftPreview(backup: unknown, password: string, draft: unknown,
+    certificate: unknown, binding: unknown, trust: Trust, now = Math.floor(Date.now()/1000)) {
+  const recovered=await restoreTransferDraft(backup,password,draft);
+  // A signer response for another request (even same subject and transfer) cannot complete this draft.
+  const p=obj(obj(binding,['payload','signature']).payload);
+  for (const [k,v] of Object.entries(recovered.request)) {
+    if (p[k] !== v) throw new Error('Draft request mismatch');
+  }
+  return acceptMigrationPreview(backup,password,recovered.transfer,certificate,binding,trust,now);
 }
 export async function acceptMigrationPreview(backup: unknown, password: string, transferValue: unknown,
     certificateValue: unknown, bindingValue: unknown, trust: Trust, now = Math.floor(Date.now() / 1000)) {
   const transfer = validateTransfer(transferValue);
+  obj(trust, ['foundationIssuer','migrationIssuer','language','termsSha256']);
   if (!Number.isSafeInteger(now) || now < 0 || !hex(trust.foundationIssuer, 64) || !hex(trust.migrationIssuer, 64) ||
+      trust.foundationIssuer === trust.migrationIssuer ||
       !hex(trust.termsSha256, 64) || !['it', 'en'].includes(trust.language)) throw new Error('Independent trust configuration required');
   const c = await localContext(backup, password);
   const cert = obj(certificateValue, ['payload', 'signature']);

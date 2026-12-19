@@ -209,3 +209,12 @@ export async function sealStoragePreview(value: unknown, password: string): Prom
 export async function openStoragePreview(box: unknown, password: string): Promise<unknown> {
   return open(box, password, STORAGE_FORMAT);
 }
+
+// An unsigned, identity-bound transfer draft is not a migration certificate.
+export const TRANSFER_DRAFT_FORMAT = 'hashburst-personal-transfer-draft-v1';
+export async function sealTransferDraft(value: unknown, password: string): Promise<Envelope> {
+  return seal(value, password, TRANSFER_DRAFT_FORMAT);
+}
+export async function openTransferDraft(box: unknown, password: string): Promise<unknown> {
+  return open(box, password, TRANSFER_DRAFT_FORMAT);
+}

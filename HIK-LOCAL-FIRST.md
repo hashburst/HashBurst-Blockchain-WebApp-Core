@@ -122,3 +122,21 @@ CI tests the exporter using synthetic fixtures, plus actual MySQL and age in
 a disposable, isolated runner container. This never establishes acceptance of
 an operator's restored production data. Storage preview is a cryptographic
 local regression, not live IPFS storage acceptance.
+
+## LF04 — recoverable individual transfer before authorization
+
+The first reviewed transfer now creates an encrypted, non-overwriting
+`.hbdraft` checkpoint in the personal vault database before downloading the
+private migration request. The draft is bound to the unlocked HIK, vault and
+unissued credential candidate. A reload or restore of the draft reproduces
+the same request and nonce without rereading the plaintext transfer. Save
+both `.hbvault` and `.hbdraft` privately; neither is an activated identity.
+The existing independent proof verification is required to complete the
+draft, and the reply must match the exact stored request, including nonce.
+A pre-existing draft cannot be bypassed via the legacy direct preview path.
+Distinct issuer pins are required. The draft and signed preview use separate
+envelope formats; a draft is not accepted as a signed migration or IPFS
+storage authorization. Existing signed-preview restore on a fresh vault
+remains supported. No legacy credential revocation or IPFS publication is
+performed; an independently authorized production issuer and policy are
+still required.

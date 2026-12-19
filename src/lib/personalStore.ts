@@ -1,6 +1,6 @@
 /** A separate IndexedDB database: only validated encrypted envelopes are persisted. */
-import { type PersonalBackup, type Envelope, MIGRATION_FORMAT, validateEnvelope, validateBackup, unlockBackup } from './hik.ts';
-import { acceptMigrationPreview, restoreMigrationPreview, type Trust } from './localMigration.ts';
+import { type PersonalBackup, type Envelope, MIGRATION_FORMAT, TRANSFER_DRAFT_FORMAT, validateEnvelope, validateBackup, unlockBackup } from './hik.ts';
+import { acceptMigrationPreview, restoreMigrationPreview, prepareTransferDraft, restoreTransferDraft, acceptDraftPreview, type Trust } from './localMigration.ts';
 const DB = 'hashburst_personal_vault';
 const STORE = 'encrypted';
 const ID = 'personal';
@@ -74,7 +74,7 @@ export async function restoreStoredMigration(value: unknown, password: string, a
   await insertMigration(backup, envelope);
   return envelope;
 }
-async function insertMigration(backup: PersonalBackup, envelope: Envelope): Promise<void> {
+async function insertMigration(backup: PersonalBackup, envelope: Envelope, expectedDraft?: Envelope): Promise<void> {
   const db = await connect();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -84,11 +84,76 @@ async function insertMigration(backup: PersonalBackup, envelope: Envelope): Prom
       req.onsuccess = () => {
         try {
           if (JSON.stringify(validateBackup(req.result)) !== JSON.stringify(backup)) throw new Error('Vault changed');
-          store.add(envelope, 'migration');
+          const draft = store.get('transfer-draft');
+          draft.onsuccess = () => {
+            try {
+              if (expectedDraft === undefined ? draft.result !== undefined :
+                  JSON.stringify(validateEnvelope(draft.result,TRANSFER_DRAFT_FORMAT)) !== JSON.stringify(expectedDraft))
+                throw new Error('Draft changed');
+              store.add(envelope, 'migration');
+            } catch { tx.abort(); }
+          };
         } catch { tx.abort(); }
       };
       tx.oncomplete = () => resolve();
       tx.onabort = tx.onerror = () => reject(new Error('Migration already exists or storage failed'));
     });
   } finally { db.close(); }
+}
+
+export async function readTransferDraft(): Promise<Envelope | undefined> {
+  const db=await connect();
+  try {
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readonly');
+      const req=tx.objectStore(STORE).get('transfer-draft');
+      tx.oncomplete=()=>{
+        try { resolve(req.result===undefined?undefined:validateEnvelope(req.result,TRANSFER_DRAFT_FORMAT)); }
+        catch(error){ reject(error); }
+      };
+      tx.onabort=tx.onerror=()=>reject(new Error('Draft read failed'));
+    });
+  } finally {db.close();}
+}
+async function insertDraft(backup: PersonalBackup, envelope: Envelope): Promise<void> {
+  const db=await connect();
+  try {
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readwrite'), store=tx.objectStore(STORE);
+      const current=store.get(ID);
+      current.onsuccess=()=>{
+        try {
+          if(JSON.stringify(validateBackup(current.result))!==JSON.stringify(backup))throw new Error('Vault changed');
+          const accepted=store.get('migration');
+          accepted.onsuccess=()=>{
+            try {
+              if(accepted.result!==undefined)throw new Error('Migration already accepted');
+              store.add(envelope,'transfer-draft');
+            }catch{tx.abort();}
+          };
+        }catch{tx.abort();}
+      };
+      tx.oncomplete=()=>resolve();
+      tx.onabort=tx.onerror=()=>reject(new Error('Draft already exists or storage failed'));
+    });
+  }finally{db.close();}
+}
+export async function addTransferDraft(value: unknown, password:string, transfer:unknown, nonce:string) {
+  const backup=validateBackup(value);
+  const draft=await prepareTransferDraft(backup,password,transfer,nonce);
+  await insertDraft(backup,draft.envelope);
+  return draft;
+}
+export async function restoreStoredDraft(value:unknown,password:string,archive:unknown) {
+  const backup=validateBackup(value), envelope=validateEnvelope(archive,TRANSFER_DRAFT_FORMAT);
+  const recovered=await restoreTransferDraft(backup,password,envelope);
+  await insertDraft(backup,envelope);
+  return {envelope,request:recovered.request};
+}
+export async function addDraftMigrationPreview(value:unknown,password:string,draftValue:unknown,
+    certificate:unknown,binding:unknown,trust:Trust) {
+  const backup=validateBackup(value), draft=validateEnvelope(draftValue,TRANSFER_DRAFT_FORMAT);
+  const envelope=await acceptDraftPreview(backup,password,draft,certificate,binding,trust);
+  await insertMigration(backup,envelope,draft);
+  return envelope;
 }

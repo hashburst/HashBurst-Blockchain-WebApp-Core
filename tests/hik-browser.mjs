@@ -51,7 +51,7 @@ async function persisted(page) {
   });
 }
 try {
-  browser = await chromium.launch(process.env.HB_BROWSER_CHANNEL ? {channel:process.env.HB_BROWSER_CHANNEL} : {});
+  browser = await chromium.launch(process.env.HB_BROWSER_EXECUTABLE ? {executablePath:process.env.HB_BROWSER_EXECUTABLE} : process.env.HB_BROWSER_CHANNEL ? {channel:process.env.HB_BROWSER_CHANNEL} : {});
   const desktop = await context();
   const page = await desktop.newPage();
   page.setDefaultTimeout(120000);
@@ -96,6 +96,21 @@ try {
   assert.equal(JSON.stringify(request).includes('synthetic-reference'),false);
   assert.deepEqual(await persisted(page),stored);
   console.log('LF02_REAL_CHROMIUM_PRIVATE_REQUEST=PASS');
+  const draftDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download encrypted draft'}).click();
+  const draftBytes=await readFile(await (await draftDownload).path());
+  assert.equal(draftBytes.toString().includes(email),false);
+  assert.equal(draftBytes.toString().includes('synthetic-reference'),false);
+  await identity(page);
+  await page.getByText('Encrypted transfer: awaiting recognized authorities. Keep a backup.').waitFor();
+  assert.equal(await page.getByLabel('Reviewed personal record').count(),0);
+  await page.getByLabel('Migration password').fill(pass);
+  await page.getByRole('checkbox',{name:/I verified the source/}).check();
+  const resumedDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Proceed locally'}).click();
+  assert.deepEqual(JSON.parse(await readFile(await (await resumedDownload).path(),'utf8')),request);
+  console.log('LF04_REAL_CHROMIUM_ENCRYPTED_DRAFT_RESUME=PASS');
+
   // The issuer receives ONLY an ephemeral synthetic subject for this browser test.
   const testHik=await openHIK(stored.hik,pass);
   const proofProcess=spawnSync('python3',['tests/hik-migration-issuer.py','issue-active'],{
@@ -106,7 +121,7 @@ try {
   const {certificate,binding,trust}=JSON.parse(proofProcess.stdout);
   const fixtureFile=(name,value)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
   await page.getByLabel('Migration action').selectOption('accept');
-  await page.getByLabel('Reviewed personal record').setInputFiles(fixtureFile('transfer.json',transfer));
+  assert.equal(await page.getByLabel('Reviewed personal record').count(),0);
   await page.getByLabel('Certificate and binding proofs').setInputFiles(fixtureFile('proof.json',{foundationResponse:{certificate:certificate.payload,signature:certificate.signature},binding}));
   await page.getByLabel('Trust policy verified from an independent source').setInputFiles(fixtureFile('trust.json',trust));
   await page.getByLabel('Migration password').fill(pass);
