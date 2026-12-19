@@ -8,6 +8,7 @@ import { resolve, extname, sep } from 'node:path';
 import { chromium, devices } from 'playwright';
 import { spawnSync } from 'node:child_process';
 import { rawBlockCid } from '../src/lib/personalStorage.ts';
+import { wrap } from '../tools/wrap-personal-transfer.mjs';
 const root = resolve('dist');
 const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
 const server = createServer(async (req,res) => {
@@ -82,7 +83,17 @@ try {
   assert.deepEqual(await persisted(page),stored);
   console.log('LF02_REAL_CHROMIUM_DESKTOP_VAULT_RELOAD=PASS');
   const transfer = {profile:{displayName:name,email}, type:['node'],wallets:{HBT:'synthetic-reference'}};
-  await page.getByLabel('Reviewed personal record').setInputFiles({name:'transfer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(transfer))});
+  const handoff=wrap(Buffer.from(JSON.stringify(transfer)));
+  const transferFile={name:'transfer.hbtransfer',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(handoff.envelope))};
+  await page.getByLabel('Reviewed personal record').setInputFiles(transferFile);
+  await page.getByLabel('Private import code').fill('00'.repeat(32));
+  await page.getByLabel('Migration password').fill(pass);
+  await page.getByRole('checkbox',{name:/I verified the source/}).check();
+  await page.getByRole('button',{name:'Proceed locally'}).click();
+  await page.getByRole('status').filter({hasText:'Operation refused'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Download encrypted draft'}).count(),0);
+  await page.getByLabel('Reviewed personal record').setInputFiles(transferFile);
+  await page.getByLabel('Private import code').fill(handoff.code);
   await page.getByLabel('Migration password').fill(pass);
   await page.getByRole('checkbox',{name:/I verified the source/}).check();
   const requestDownload = page.waitForEvent('download');
@@ -97,6 +108,7 @@ try {
   assert.equal(JSON.stringify(request).includes('synthetic-reference'),false);
   assert.deepEqual(await persisted(page),stored);
   console.log('LF02_REAL_CHROMIUM_PRIVATE_REQUEST=PASS');
+  console.log('LF04_REAL_CHROMIUM_ENCRYPTED_HANDOFF=PASS');
   const draftDownload=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download encrypted draft'}).click();
   const draftBytes=await readFile(await (await draftDownload).path());

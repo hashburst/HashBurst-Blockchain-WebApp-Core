@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type Envelope, type PersonalBackup } from '../lib/hik';
 import { prepareFoundationChallenge, resumeFoundationEnrollment } from '../lib/foundationBinding';
 import { migrationProofBundle } from '../lib/foundationResponse';
+import { openPersonalTransfer } from '../lib/transferHandoff';
 import { PersonalStorage } from './PersonalStorage';
 import { restoreTransferDraft, type Trust } from '../lib/localMigration';
 import { addMigrationPreview, readMigration, restoreStoredMigration, addTransferDraft, readTransferDraft, restoreStoredDraft, addDraftMigrationPreview, addFoundationSession, readFoundationSession, restoreStoredFoundationSession } from '../lib/personalStore';
@@ -20,6 +21,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
   const t = (it: string, en: string) => language === 'it' ? it : en;
   const [mode,setMode] = useState<'request'|'accept'|'restore'|'restore-draft'|'challenge-request'|'sign-challenge'|'resume-enrollment'|'restore-enrollment'>('request');
   const [transfer,setTransfer] = useState<File>();
+  const [handoffCode,setHandoffCode]=useState('');
   const [proof,setProof] = useState<File>();
   const [trustFile,setTrustFile] = useState<File>();
   const [termsFile,setTermsFile]=useState<File>();
@@ -46,8 +48,10 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
   const needsTrust=mode==='accept'||needsTerms;
   const needsProof=['accept','restore','restore-draft','sign-challenge','restore-enrollment'].includes(mode);
   const needsTransfer=!draft && (mode==='request'||mode==='accept');
+  const encryptedTransfer=needsTransfer && !!transfer?.name.toLowerCase().endsWith('.hbtransfer');
+  const loopbackImport=window.location.hostname==='127.0.0.1' && window.isSecureContext;
   function clearInputs(){
-    setTransfer(undefined);setProof(undefined);setTrustFile(undefined);setTermsFile(undefined);
+    setTransfer(undefined);setHandoffCode('');setProof(undefined);setTrustFile(undefined);setTermsFile(undefined);
     setReviewed(false);setTermsReviewed(false);setReplaceExpired(false);setFileEpoch(n=>n+1);
   }
   async function termsBytes(){
@@ -59,6 +63,8 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
     if (pending.current || !reviewed || saved || (needsTerms && !termsReviewed)) return;
     pending.current = true; setBusy(true);setStatus('');
     const pwd=password;setPassword('');
+    const code=handoffCode;setHandoffCode('');
+    const readTransfer=async()=>{if(encryptedTransfer&&!loopbackImport)throw new Error('Loopback preview required');const value=await readFile(transfer);return encryptedTransfer?openPersonalTransfer(value,code):value;};
     try {
       if(mode==='restore'){
         const result=await restoreStoredMigration(backup,pwd,await readFile(proof));
@@ -72,7 +78,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
           if(mounted.current)download(recovered.request,'hashburst-private-migration-request.json');
         }else{
           const nonce=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-          const result=await addTransferDraft(backup,pwd,await readFile(transfer),nonce);
+          const result=await addTransferDraft(backup,pwd,await readTransfer(),nonce);
           if(mounted.current){setDraft(result.envelope);download(result.request,'hashburst-private-migration-request.json');}
         }
       } else if(mode==='challenge-request'){
@@ -96,7 +102,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
         const trust=await readFile(trustFile) as Trust;
         const result=draft
           ? await addDraftMigrationPreview(backup,pwd,draft,bundle.certificate,bundle.binding,trust)
-          : await addMigrationPreview(backup,pwd,await readFile(transfer),bundle.certificate,bundle.binding,trust);
+          : await addMigrationPreview(backup,pwd,await readTransfer(),bundle.certificate,bundle.binding,trust);
         if(mounted.current)setSaved(result);
       }
       if(mounted.current)setStatus(t('Operazione locale completata. Nessuna autorizzazione produttiva.','Local operation complete. No production authorization.'));
@@ -129,7 +135,11 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
         </select>
       </label>
       {needsTransfer && <label className="hb-field">{t('Record personale revisionato','Reviewed personal record')}
-        <input key={mode+'transfer'+fileEpoch} type="file" accept=".json" required disabled={busy} onChange={e=>setTransfer(e.target.files?.[0])}/>
+        <input key={mode+'transfer'+fileEpoch} type="file" accept={loopbackImport?".json,.hbtransfer":".json"} required disabled={busy} onChange={e=>{setTransfer(e.target.files?.[0]);setHandoffCode('');}}/>
+      </label>}
+      {encryptedTransfer && !loopbackImport && <p role="alert">{t('Importazione cifrata disponibile solo nell’anteprima locale verificata.','Encrypted import is available only in the verified local preview.')}</p>}
+      {encryptedTransfer && loopbackImport && <label className="hb-field">{t('Codice privato di importazione','Private import code')}
+        <input type="password" autoComplete="off" spellCheck={false} required disabled={busy} value={handoffCode} onChange={e=>setHandoffCode(e.target.value.trim())}/>
       </label>}
       {needsProof && <label className="hb-field">{mode==='accept'?t('Prove certificate e binding','Certificate and binding proofs'):mode==='sign-challenge'?t('Challenge Foundation autorizzata','Authorized Foundation challenge'):t('Archivio cifrato','Encrypted archive')}
         <input key={mode+'proof'+fileEpoch} type="file" accept=".json,.hbmove,.hbdraft,.hbenroll" required disabled={busy} onChange={e=>setProof(e.target.files?.[0])}/>
@@ -154,7 +164,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
       <label><input type="checkbox" checked={reviewed} required disabled={busy} onChange={e=>setReviewed(e.target.checked)}/>{' '}
         {t('Ho verificato localmente provenienza e contenuto; non carico credenziali legacy né chiavi private.','I verified the source and content locally; I am not importing legacy credentials or private keys.')}
       </label>
-      <button className="hb-button" type="submit" disabled={busy || !reviewed || (needsTransfer && !transfer) || (needsProof && !proof) || (needsTrust && !trustFile) || (needsTerms && (!termsFile || !termsReviewed)) || (mode==='sign-challenge' && !!session && !replaceExpired)}>
+      <button className="hb-button" type="submit" disabled={busy || !reviewed || (needsTransfer && !transfer) || (encryptedTransfer && (!loopbackImport || !/^[a-f0-9]{64}$/.test(handoffCode))) || (needsProof && !proof) || (needsTrust && !trustFile) || (needsTerms && (!termsFile || !termsReviewed)) || (mode==='sign-challenge' && !!session && !replaceExpired)}>
         {busy?t('Elaborazione locale…','Processing locally…'):t('Procedi localmente','Proceed locally')}
       </button>
     </form>}

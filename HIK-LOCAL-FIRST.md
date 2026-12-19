@@ -171,3 +171,31 @@ of replay after enrollment. No production trust pins, current revocation status,
 pool ownership, economic authorization or IPFS policy are established by this
 test. Do not use test keys as production authority. Do not transmit enrollment
 files until the separately recognized authority and channel are available.
+
+### LF04B — encrypted local import handoff
+
+The operator can convert the already accepted individual `age` transfer to
+an authenticated `.hbtransfer` file without ever writing plaintext JSON to
+disk. Run `node tools/wrap-personal-transfer.mjs SOURCE.age IDENTITY OUTPUT.hbtransfer`
+interactively with Node 24 and the existing compatible age CLI. Inputs must
+be owner-only files; output must be a new file in an owner-only directory.
+The helper decrypts in memory, rejects non-individual/legacy credential
+fields, wraps with AES-256-GCM using a fresh random 256-bit key, and prints
+that key only to the local interactive terminal as a private import code.
+Keep the terminal private; never include the code in logs, tickets or chat.
+The original age file and identity remain unchanged. The handoff file is
+not a replacement for the original backup. If the code is lost, a new
+handoff can be created from the original into a different output path.
+
+The new encrypted-file UI is restricted to the secure loopback origin
+`127.0.0.1`; do not import on the public hosted WebApp.
+On the trusted offline WebApp preview, create or restore the personal vault,
+choose Prepare private request, select the `.hbtransfer` file, enter the
+private import code and vault password separately, and review the source.
+The browser authenticates and validates the transfer before creating the
+existing encrypted draft. Wrong keys, changed bytes and extra fields are
+refused. The original sanitized JSON input remains supported for offline
+compatibility. No network request, new authority, entitlement or payout
+claim is created by the handoff; Foundation and migration issuer pins,
+original approved terms and recognized live authority channel still require
+independent authorization. CI uses synthetic records only.
