@@ -15,6 +15,7 @@ on:
       - 'tools/restore-legacy-backup.zsh'
       - 'src/lib/personalStorage.ts'
       - 'src/lib/foundationResponse.ts'
+      - 'src/lib/foundationBinding.ts'
       - 'src/components/PersonalStorage.tsx'
       - 'tests/wallet-key.mjs'
       - 'package*.json'

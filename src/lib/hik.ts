@@ -218,3 +218,11 @@ export async function sealTransferDraft(value: unknown, password: string): Promi
 export async function openTransferDraft(box: unknown, password: string): Promise<unknown> {
   return open(box, password, TRANSFER_DRAFT_FORMAT);
 }
+
+export const FOUNDATION_SESSION_FORMAT = 'hashburst-foundation-session-preview-v1';
+export async function sealFoundationSession(value: unknown, password: string): Promise<Envelope> {
+  return seal(value, password, FOUNDATION_SESSION_FORMAT);
+}
+export async function openFoundationSession(box: unknown, password: string): Promise<unknown> {
+  return open(box, password, FOUNDATION_SESSION_FORMAT);
+}

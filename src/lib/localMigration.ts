@@ -117,13 +117,19 @@ export async function acceptDraftPreview(backup: unknown, password: string, draf
   }
   return acceptMigrationPreview(backup,password,recovered.transfer,certificate,binding,trust,now);
 }
+export function validateTrust(value: unknown): Trust {
+  const trust=obj(value,['foundationIssuer','migrationIssuer','language','termsSha256']);
+  if (!hex(trust.foundationIssuer,64) || !hex(trust.migrationIssuer,64) ||
+      trust.foundationIssuer===trust.migrationIssuer || !hex(trust.termsSha256,64) ||
+      (trust.language!=='it' && trust.language!=='en')) throw new Error('Independent trust configuration required');
+  return {foundationIssuer:trust.foundationIssuer,migrationIssuer:trust.migrationIssuer,
+    language:trust.language,termsSha256:trust.termsSha256};
+}
 export async function acceptMigrationPreview(backup: unknown, password: string, transferValue: unknown,
     certificateValue: unknown, bindingValue: unknown, trust: Trust, now = Math.floor(Date.now() / 1000)) {
   const transfer = validateTransfer(transferValue);
-  obj(trust, ['foundationIssuer','migrationIssuer','language','termsSha256']);
-  if (!Number.isSafeInteger(now) || now < 0 || !hex(trust.foundationIssuer, 64) || !hex(trust.migrationIssuer, 64) ||
-      trust.foundationIssuer === trust.migrationIssuer ||
-      !hex(trust.termsSha256, 64) || !['it', 'en'].includes(trust.language)) throw new Error('Independent trust configuration required');
+  trust=validateTrust(trust);
+  if (!Number.isSafeInteger(now) || now < 0) throw new Error('Invalid clock');
   const c = await localContext(backup, password);
   const cert = obj(certificateValue, ['payload', 'signature']);
   const a = obj(cert.payload, ['domain', 'serial', 'subject', 'terms_sha256', 'language', 'nonce', 'issued', 'activation_authorized']);

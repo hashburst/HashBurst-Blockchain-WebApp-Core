@@ -140,3 +140,34 @@ storage authorization. Existing signed-preview restore on a fresh vault
 remains supported. No legacy credential revocation or IPFS publication is
 performed; an independently authorized production issuer and policy are
 still required.
+
+## LF04B — existing Foundation authority challenge binding
+
+With a saved individual draft the WebApp can prepare the exact native
+`/challenge` JSON body, then sign a separately obtained challenge using the
+local HIK Ed25519 key. The operator must independently verify the authority
+pins, approved terms bytes and provenance/channel. No issuer or endpoint is
+discovered or contacted by the WebApp; the existing challenge is not itself
+issuer-signed. The approved terms digest is checked against the exact document
+bytes before challenge preparation or signature. The signed `/enroll` body
+contains only the native challenge and subject signature.
+
+An encrypted `.hbenroll` checkpoint binds the exact individual draft request,
+trust pins and subject signature to the challenge nonce and signing window.
+It can be recovered with the same vault and draft. A new challenge may replace
+an existing session only after expiration, on explicit operator action, with a
+different nonce and unchanged trust policy. An expired request cannot be
+redownloaded for submission. Acceptance of a stored draft now requires the
+corresponding session and the issuer-signed certificate must match the signed
+challenge nonce, subject, terms and issuance window. The existing independent
+migration proof verification still applies. Storage writes compare the vault,
+draft and session within a transaction. No overwrite of an accepted migration.
+Previously exported signed preview archives remain recoverable as previews;
+the archive alone does not assert a historical LF04B challenge.
+
+The native two-stage synthetic CI fixture runs the pinned Installer
+`foundation_remote.dispatch` and `Authority` implementation, including rejection
+of replay after enrollment. No production trust pins, current revocation status,
+pool ownership, economic authorization or IPFS policy are established by this
+test. Do not use test keys as production authority. Do not transmit enrollment
+files until the separately recognized authority and channel are available.

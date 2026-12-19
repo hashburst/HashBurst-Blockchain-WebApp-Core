@@ -1,11 +1,12 @@
 /** Real Chromium browser acceptance on the built app; mobile is emulation, not hardware. */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { resolve, extname, sep } from 'node:path';
 import { chromium, devices } from 'playwright';
 import { spawnSync } from 'node:child_process';
-import { openHIK } from '../src/lib/hik.ts';
 import { rawBlockCid } from '../src/lib/personalStorage.ts';
 const root = resolve('dist');
 const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
@@ -111,15 +112,41 @@ try {
   assert.deepEqual(JSON.parse(await readFile(await (await resumedDownload).path(),'utf8')),request);
   console.log('LF04_REAL_CHROMIUM_ENCRYPTED_DRAFT_RESUME=PASS');
 
-  // The issuer receives ONLY an ephemeral synthetic subject for this browser test.
-  const testHik=await openHIK(stored.hik,pass);
-  const proofProcess=spawnSync('python3',['tests/hik-migration-issuer.py','issue-active'],{
-    input:JSON.stringify({request,test_seed:Buffer.from(testHik.keys.foundation,'base64').toString('hex')}),
-    encoding:'utf8',timeout:30000
-  });
-  assert.equal(proofProcess.status,0,'Synthetic Foundation issue failed');
-  const {certificate,binding,trust}=JSON.parse(proofProcess.stdout);
+  // The native issuer receives only the browser's synthetic public subject and signed request.
+  const fixtureState=await mkdtemp(join(tmpdir(),'hb-browser-authority-'));
+  const termBytes=Buffer.from('Synthetic approved browser terms only');
+  const terms_sha256=Buffer.from(await crypto.subtle.digest('SHA-256',termBytes)).toString('hex');
   const fixtureFile=(name,value)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+  const nativeCall=(mode,input)=>{
+    const proc=spawnSync('python3',['tests/hik-migration-issuer.py',mode,fixtureState],{
+      input:JSON.stringify(input),encoding:'utf8',timeout:30000});
+    assert.equal(proc.status,0,'Synthetic native Foundation issue failed');
+    return JSON.parse(proc.stdout);
+  };
+  let fresh;
+  try {
+    const started=nativeCall('begin-native',{request,terms_sha256});
+    await page.getByLabel('Migration action').selectOption('sign-challenge');
+    await page.getByLabel('Authorized Foundation challenge').setInputFiles(fixtureFile('challenge.json',started.challenge));
+    await page.getByLabel('Trust policy verified from an independent source').setInputFiles(fixtureFile('trust.json',started.trust));
+    await page.getByLabel('Approved terms document (original bytes)').setInputFiles({name:'terms.txt',mimeType:'text/plain',buffer:termBytes});
+    await page.getByRole('checkbox',{name:/I verified the authorities/}).check();
+    await page.getByLabel('Migration password').fill(pass);
+    await page.getByRole('checkbox',{name:/I verified the source/}).check();
+    const enrolledDownload=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Proceed locally'}).click();
+    const enrollment=JSON.parse(await readFile(await (await enrolledDownload).path(),'utf8'));
+    fresh=nativeCall('finish-native',{enrollment});
+    const sessionDownload=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Download encrypted Foundation session'}).click();
+    const sessionBytes=await readFile(await (await sessionDownload).path());
+    assert.equal(sessionBytes.toString().includes(email),false);
+    assert.equal(sessionBytes.toString().includes(started.challenge.nonce),false);
+    await identity(page);
+    await page.getByRole('button',{name:'Download encrypted Foundation session'}).waitFor();
+    console.log('LF04B_REAL_CHROMIUM_SIGNED_FOUNDATION_SESSION=PASS');
+  } finally {await rm(fixtureState,{recursive:true,force:true});}
+  const {certificate,binding,trust}=fresh;
   await page.getByLabel('Migration action').selectOption('accept');
   assert.equal(await page.getByLabel('Reviewed personal record').count(),0);
   await page.getByLabel('Certificate and binding proofs').setInputFiles(fixtureFile('proof.json',{foundationResponse:{certificate:certificate.payload,signature:certificate.signature},binding}));

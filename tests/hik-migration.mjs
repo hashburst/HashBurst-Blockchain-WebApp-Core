@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { prepareFoundationChallenge, resumeFoundationEnrollment, restoreFoundationSession, verifyFoundationSessionBinding } from '../src/lib/foundationBinding.ts';
 import 'fake-indexeddb/auto';
 import { createBackup, openHIK } from '../src/lib/hik.ts';
 import { acceptMigrationPreview, prepareMigrationRequest, restoreMigrationPreview, validateTransfer, prepareTransferDraft, restoreTransferDraft, acceptDraftPreview } from '../src/lib/localMigration.ts';
 import { foundationResponse, migrationProofBundle } from '../src/lib/foundationResponse.ts';
 import { preparePersonalStorage, rawBlockCid, recoverPersonalStorage } from '../src/lib/personalStorage.ts';
-import { addPersonal, readPersonal, addMigrationPreview, readMigration, restoreStoredMigration, addTransferDraft, readTransferDraft, restoreStoredDraft, addDraftMigrationPreview } from '../src/lib/personalStore.ts';
+import { addPersonal, readPersonal, addMigrationPreview, readMigration, restoreStoredMigration, addTransferDraft, readTransferDraft, restoreStoredDraft, addDraftMigrationPreview, addFoundationSession, readFoundationSession, restoreStoredFoundationSession } from '../src/lib/personalStore.ts';
 
 const password = 'synthetic-migration-only';
 const profile = {displayName: 'Synthetic transfer', email: 'test@example.invalid'};
@@ -116,11 +120,45 @@ await new Promise((ok,bad)=>{const req=indexedDB.deleteDatabase('hashburst_perso
 await addPersonal(backup,password);
 const restoredDraft=await restoreStoredDraft(backup,password,draft.envelope);
 assert.deepEqual(restoredDraft.request,request);
-const signed=await addDraftMigrationPreview(backup,password,restoredDraft.envelope,certificate,binding,trust);
-assert.deepEqual(await readMigration(),signed);
-assert.deepEqual(await restoreMigrationPreview(backup,password,signed),{transfer,state:'local-preview-only'});
+// A valid offline preview cannot bypass the signed Foundation session gate.
 await assert.rejects(addDraftMigrationPreview(backup,password,restoredDraft.envelope,certificate,binding,trust));
-assert.deepEqual(await readPersonal(),backup);
+const state=mkdtempSync(join(tmpdir(),'hb-synthetic-authority-'));
+const terms=new TextEncoder().encode('Synthetic terms for LF04B tests only');
+const terms_sha256=Buffer.from(await crypto.subtle.digest('SHA-256',terms)).toString('hex');
+function nativeCall(mode,input){
+  const res=spawnSync('python3',['tests/hik-migration-issuer.py',mode,state],{input:JSON.stringify(input),encoding:'utf8',timeout:30000});
+  assert.equal(res.status,0,'Native Foundation fixture failed');
+  return JSON.parse(res.stdout);
+}
+try {
+  const started=nativeCall('begin-native',{request,terms_sha256});
+  const body=await prepareFoundationChallenge(backup,password,restoredDraft.envelope,started.trust,terms);
+  assert.deepEqual(body,{public_key:request.subject,terms_sha256,language:'en'});
+  await assert.rejects(addFoundationSession(backup,password,restoredDraft.envelope,started.challenge,started.trust,new Uint8Array([0])));
+  await assert.rejects(addFoundationSession(backup,password,restoredDraft.envelope,{...started.challenge,nonce:'bad'},started.trust,terms));
+  const signedSession=await addFoundationSession(backup,password,restoredDraft.envelope,started.challenge,started.trust,terms);
+  assert.equal(JSON.stringify(signedSession.envelope).includes(profile.email),false);
+  assert.equal(JSON.stringify(signedSession.envelope).includes(started.challenge.nonce),false);
+  assert.deepEqual(await readFoundationSession(),signedSession.envelope);
+  assert.deepEqual(await resumeFoundationEnrollment(backup,password,restoredDraft.envelope,signedSession.envelope),signedSession.enrollment);
+  await assert.rejects(addFoundationSession(backup,password,restoredDraft.envelope,started.challenge,started.trust,terms));
+  await assert.rejects(restoreFoundationSession(backup,password,different.envelope,signedSession.envelope));
+  const fresh=nativeCall('finish-native',{enrollment:signedSession.enrollment});
+  await assert.rejects(verifyFoundationSessionBinding(backup,password,restoredDraft.envelope,signedSession.envelope,
+    {...fresh.certificate,payload:{...fresh.certificate.payload,nonce:'0'.repeat(64)}},fresh.trust));
+  // Restore vault, draft and challenge session on a fresh browser; only exact proof is accepted.
+  await new Promise((ok,bad)=>{const req=indexedDB.deleteDatabase('hashburst_personal_vault');req.onsuccess=ok;req.onerror=bad;req.onblocked=bad;});
+  await addPersonal(backup,password);
+  await restoreStoredDraft(backup,password,draft.envelope);
+  await restoreStoredFoundationSession(backup,password,draft.envelope,signedSession.envelope);
+  const signed=await addDraftMigrationPreview(backup,password,draft.envelope,fresh.certificate,fresh.binding,fresh.trust);
+  assert.deepEqual(await readMigration(),signed);
+  assert.deepEqual(await restoreMigrationPreview(backup,password,signed),{transfer,state:'local-preview-only'});
+  await assert.rejects(addDraftMigrationPreview(backup,password,draft.envelope,fresh.certificate,fresh.binding,fresh.trust));
+  assert.deepEqual(await readPersonal(),backup);
+  console.log('LF04B_NATIVE_FOUNDATION_CHALLENGE_ENROLL_REPLAY=PASS');
+  console.log('LF04B_ENCRYPTED_SESSION_RESTORE_TERMS_NONCE_BINDING=PASS');
+}finally{rmSync(state,{recursive:true,force:true});}
 console.log('LF04_ENCRYPTED_DRAFT_CHECKPOINT_AND_RECOVERY=PASS');
 console.log('LF04_REQUEST_NONCE_AUTHORITY_AND_NO_OVERWRITE=PASS');
 console.log('LF04_PRODUCTION_ISSUANCE_REVOCATION_AND_IPFS=NOT_TESTED');
