@@ -16,7 +16,7 @@ function exact(value:unknown,keys:string[]) {
 function hex(x:unknown,n:number):x is string {return typeof x==='string' && x.length===n && /^[a-f0-9]+$/.test(x);}
 function bytes(x:string){return Uint8Array.from(x.match(/../g)!,v=>parseInt(v,16));}
 function canon(r:Record<string,unknown>){return JSON.stringify(Object.fromEntries(Object.keys(r).sort().map(k=>[k,r[k]])));}
-async function verifyTerms(value:unknown,terms:Uint8Array<ArrayBuffer>) {
+export async function verifyFoundationTerms(value:unknown,terms:Uint8Array<ArrayBuffer>) {
   const trust=validateTrust(value);
   if(!terms.length || terms.length>2*1024*1024)throw new Error('Invalid terms document');
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',terms)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -33,14 +33,14 @@ function challenge(value:unknown,subject:string,trust:Trust,at:number) {
     language:trust.language,nonce:c.nonce,expires:c.expires};
 }
 export async function prepareFoundationChallenge(backup:unknown,password:string,draft:unknown,trustValue:unknown,terms:Uint8Array<ArrayBuffer>) {
-  const trust=await verifyTerms(trustValue,terms);
+  const trust=await verifyFoundationTerms(trustValue,terms);
   const {request}=await restoreTransferDraft(backup,password,draft);
   // Exact native POST /challenge body. Keep it private; do not send automatically.
   return {public_key:request.subject,terms_sha256:trust.termsSha256,language:trust.language};
 }
 export async function prepareFoundationSession(backup:unknown,password:string,draft:unknown,
     challengeValue:unknown,trustValue:unknown,terms:Uint8Array<ArrayBuffer>) {
-  const trust=await verifyTerms(trustValue,terms);
+  const trust=await verifyFoundationTerms(trustValue,terms);
   const {request}=await restoreTransferDraft(backup,password,draft);
   const hik=await openHIK(validateBackup(backup).hik,password);
   const signed_at=nowSeconds();

@@ -82,6 +82,14 @@ try {
   await page.getByText('Email: '+email,{exact:true}).waitFor({state:'hidden'});
   assert.deepEqual(await persisted(page),stored);
   console.log('LF02_REAL_CHROMIUM_DESKTOP_VAULT_RELOAD=PASS');
+  await page.getByRole('link',{name:'Open guided migration'}).click();
+  await page.getByText('Import your .hbtransfer file',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'IT',exact:true}).click();
+  await page.getByRole('heading',{name:'Migrazione guidata dell’identità'}).waitFor();
+  await page.getByText('Importa il tuo file .hbtransfer',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'EN',exact:true}).click();
+  await page.getByRole('heading',{name:'Guided identity migration'}).waitFor();
+  console.log('LF04C_GUIDED_IT_EN_LABELS=PASS');
   const transfer = {profile:{displayName:name,email}, type:['node'],wallets:{HBT:'synthetic-reference'}};
   const handoff=wrap(Buffer.from(JSON.stringify(transfer)));
   const transferFile={name:'transfer.hbtransfer',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(handoff.envelope))};
@@ -116,6 +124,7 @@ try {
   assert.equal(draftBytes.toString().includes('synthetic-reference'),false);
   await identity(page);
   await page.getByText('Encrypted transfer: awaiting recognized authorities. Keep a backup.').waitFor();
+  await page.getByText('Your record is already imported.',{exact:true}).waitFor();
   assert.equal(await page.getByLabel('Reviewed personal record').count(),0);
   await page.getByLabel('Migration password').fill(pass);
   await page.getByRole('checkbox',{name:/I verified the source/}).check();
@@ -138,10 +147,15 @@ try {
   let fresh;
   try {
     const started=nativeCall('begin-native',{request,terms_sha256});
+    await page.getByRole('button',{name:'Continue with Foundation verification'}).click();
     await page.getByLabel('Migration action').selectOption('sign-challenge');
     await page.getByLabel('Authorized Foundation challenge').setInputFiles(fixtureFile('challenge.json',started.challenge));
     await page.getByLabel('Trust policy verified from an independent source').setInputFiles(fixtureFile('trust.json',started.trust));
+    await page.getByLabel('Approved terms document (original bytes)').setInputFiles({name:'wrong.txt',mimeType:'text/plain',buffer:Buffer.from('different terms')});
+    await page.getByRole('alert').filter({hasText:'Invalid policy or terms: operation blocked.'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Proceed locally'}).isEnabled(),false);
     await page.getByLabel('Approved terms document (original bytes)').setInputFiles({name:'terms.txt',mimeType:'text/plain',buffer:termBytes});
+    await page.getByRole('checkbox',{name:/I compared the public keys/}).check();
     await page.getByRole('checkbox',{name:/I verified the authorities/}).check();
     await page.getByLabel('Migration password').fill(pass);
     await page.getByRole('checkbox',{name:/I verified the source/}).check();
@@ -157,12 +171,14 @@ try {
     await identity(page);
     await page.getByRole('button',{name:'Download encrypted Foundation session'}).waitFor();
     console.log('LF04B_REAL_CHROMIUM_SIGNED_FOUNDATION_SESSION=PASS');
+    console.log('LF04C_GUIDED_AUTHORITY_POLICY_REVIEW=PASS');
   } finally {await rm(fixtureState,{recursive:true,force:true});}
   const {certificate,binding,trust}=fresh;
   await page.getByLabel('Migration action').selectOption('accept');
   assert.equal(await page.getByLabel('Reviewed personal record').count(),0);
   await page.getByLabel('Certificate and binding proofs').setInputFiles(fixtureFile('proof.json',{foundationResponse:{certificate:certificate.payload,signature:certificate.signature},binding}));
   await page.getByLabel('Trust policy verified from an independent source').setInputFiles(fixtureFile('trust.json',trust));
+  await page.getByRole('checkbox',{name:/I compared the public keys/}).check();
   await page.getByLabel('Migration password').fill(pass);
   await page.getByRole('checkbox',{name:/I verified the source/}).check();
   await page.getByRole('button',{name:'Proceed locally'}).click();

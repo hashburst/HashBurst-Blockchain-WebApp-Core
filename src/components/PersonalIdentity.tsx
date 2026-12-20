@@ -81,6 +81,7 @@ export function PersonalIdentity({ language }: { language: Language }) {
     <p>{t('Anteprima locale: nessuna adesione, rotazione produttiva o attivazione dei servizi.', 'Local preview: no enrollment, live rotation or service activation.')}</p>
     {!ready && <p>{t('Apertura archivio locale…', 'Opening local vault…')}</p>}
     {ready && !backup && <div>
+      <p className="hb-note">{t('Hai un file .hbtransfer? Crea o ripristina prima il tuo archivio personale, poi importalo nella migrazione guidata qui sotto. Non usare il file .hbtransfer come keystore.', 'Have a .hbtransfer file? First create or restore your personal vault, then import it in the guided migration below. Do not use the .hbtransfer file as a keystore.')}</p>
       <label className="hb-field">{t('Operazione', 'Action')}
         <select value={mode} disabled={busy} onChange={e => { setMode(e.target.value as typeof mode); setFile(undefined); setPassword(''); setRepeat(''); }}>
           <option value="create">{t('Crea HIK nuovo', 'Create new HIK')}</option>
@@ -117,7 +118,8 @@ export function PersonalIdentity({ language }: { language: Language }) {
     {backup && <div>
       <p>{t('Conserva una copia cifrata fuori dal browser. La perdita della password può rendere i dati irrecuperabili.', 'Keep an encrypted copy outside the browser. Losing the password may make the data unrecoverable.')}</p>
       <button className="hb-button" onClick={() => download(backup, 'hashburst-personal.hbvault')}>{t('Scarica backup personale', 'Download personal backup')}</button>{' '}
-      <button className="hb-button" onClick={() => download(backup.hik, 'hashburst-identity.hbks')}>{t('Esporta HIK', 'Export HIK')}</button>
+      <button className="hb-button" onClick={() => download(backup.hik, 'hashburst-identity.hbks')}>{t('Esporta HIK', 'Export HIK')}</button>{' '}
+      <a className="hb-button" href="#personal-migration">{t('Apri migrazione guidata', 'Open guided migration')}</a>
     </div>}
     {message && <p role="status">{message}</p>}
     {ready && !backup && <PersonalStorage language={language}/>}

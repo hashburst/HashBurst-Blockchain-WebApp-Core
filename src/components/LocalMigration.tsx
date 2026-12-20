@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Envelope, type PersonalBackup } from '../lib/hik';
-import { prepareFoundationChallenge, resumeFoundationEnrollment } from '../lib/foundationBinding';
+import { prepareFoundationChallenge, resumeFoundationEnrollment, verifyFoundationTerms } from '../lib/foundationBinding';
 import { migrationProofBundle } from '../lib/foundationResponse';
 import { openPersonalTransfer } from '../lib/transferHandoff';
 import { PersonalStorage } from './PersonalStorage';
-import { restoreTransferDraft, type Trust } from '../lib/localMigration';
+import { restoreTransferDraft, validateTrust, type Trust } from '../lib/localMigration';
 import { addMigrationPreview, readMigration, restoreStoredMigration, addTransferDraft, readTransferDraft, restoreStoredDraft, addDraftMigrationPreview, addFoundationSession, readFoundationSession, restoreStoredFoundationSession } from '../lib/personalStore';
 import type { Language } from '../lib/i18n';
 
@@ -26,6 +26,9 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
   const [trustFile,setTrustFile] = useState<File>();
   const [termsFile,setTermsFile]=useState<File>();
   const [termsReviewed,setTermsReviewed]=useState(false);
+  const [authorityReviewed,setAuthorityReviewed]=useState(false);
+  const [checkedTrust,setCheckedTrust]=useState<Trust>();
+  const [policyCheck,setPolicyCheck]=useState<'empty'|'checking'|'valid'|'invalid'>('empty');
   const [replaceExpired,setReplaceExpired]=useState(false);
   const [session,setSession]=useState<Envelope>();
   const [password,setPassword] = useState('');
@@ -48,11 +51,23 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
   const needsTrust=mode==='accept'||needsTerms;
   const needsProof=['accept','restore','restore-draft','sign-challenge','restore-enrollment'].includes(mode);
   const needsTransfer=!draft && (mode==='request'||mode==='accept');
+  useEffect(()=>{
+    let cancelled=false;
+    setCheckedTrust(undefined);setAuthorityReviewed(false);setTermsReviewed(false);
+    if(!needsTrust || !trustFile || (needsTerms && !termsFile)){setPolicyCheck('empty');return;}
+    setPolicyCheck('checking');
+    (async()=>{
+      const value=await readFile(trustFile);
+      const trust=needsTerms?await verifyFoundationTerms(value,await termsBytes()):validateTrust(value);
+      if(!cancelled){setCheckedTrust(trust);setPolicyCheck('valid');}
+    })().catch(()=>{if(!cancelled)setPolicyCheck('invalid');});
+    return ()=>{cancelled=true;};
+  },[trustFile,termsFile,needsTerms,needsTrust]);
   const encryptedTransfer=needsTransfer && !!transfer?.name.toLowerCase().endsWith('.hbtransfer');
   const loopbackImport=window.location.hostname==='127.0.0.1' && window.isSecureContext;
   function clearInputs(){
     setTransfer(undefined);setHandoffCode('');setProof(undefined);setTrustFile(undefined);setTermsFile(undefined);
-    setReviewed(false);setTermsReviewed(false);setReplaceExpired(false);setFileEpoch(n=>n+1);
+    setReviewed(false);setTermsReviewed(false);setAuthorityReviewed(false);setCheckedTrust(undefined);setPolicyCheck('empty');setReplaceExpired(false);setFileEpoch(n=>n+1);
   }
   async function termsBytes(){
     if(!termsFile || termsFile.size<1 || termsFile.size>2*1024*1024)throw new Error('Invalid terms document');
@@ -60,7 +75,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (pending.current || !reviewed || saved || (needsTerms && !termsReviewed)) return;
+    if (pending.current || !reviewed || saved || (needsTrust && (policyCheck!=='valid' || !authorityReviewed)) || (needsTerms && !termsReviewed)) return;
     pending.current = true; setBusy(true);setStatus('');
     const pwd=password;setPassword('');
     const code=handoffCode;setHandoffCode('');
@@ -113,8 +128,26 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
       if(mounted.current){setBusy(false);clearInputs();}
     }
   }
-  return <section className="hb-panel hb-settings">
-    <h3>{t('Trasferimento locale (anteprima)','Local transfer (preview)')}</h3>
+  const steps=[
+    {label:t('Archivio personale','Personal vault'),complete:true},
+    {label:t('Importazione cifrata','Encrypted import'),complete:!!draft||!!saved},
+    {label:t('Prove firmate (anteprima)','Signed proofs (preview)'),complete:!!saved},
+    {label:t('Rotazione credenziali','Credential rotation'),complete:false},
+  ];
+  const currentStep=saved?3:draft?2:1;
+  function selectMode(next:typeof mode){setMode(next);clearInputs();setPassword('');setStatus('');}
+  return <section id="personal-migration" className="hb-panel hb-settings" aria-label={t('Migrazione guidata','Guided migration')}>
+    <h3>{t('Migrazione guidata dell’identità','Guided identity migration')}</h3>
+    <ol className="hb-migration-steps" aria-label={t('Stato migrazione','Migration progress')}>
+      {steps.map((step,i)=><li key={i} aria-current={i===currentStep?'step':undefined} className={step.complete?'complete':i===currentStep?'current':''}>
+        <strong>{step.label}</strong><span>{step.complete?(i===2?t('Archivio locale presente','Local archive present'):t('Completato localmente','Completed locally')):i===3?t('Non autorizzata','Not authorized'):i===currentStep?t('Da completare','Next action'):t('In attesa','Waiting')}</span>
+      </li>)}
+    </ol>
+    {ready && !draft && !saved && <div className="hb-note"><strong>{t('Importa il tuo file .hbtransfer','Import your .hbtransfer file')}</strong><p>{t('Seleziona Prepara richiesta privata, scegli il file cifrato nel campo Record personale revisionato e inserisci il codice privato di importazione. Non selezionare un dump del database o una chiave privata.', 'Choose Prepare private request, select the encrypted file in Reviewed personal record and enter the private import code. Do not select a database dump or a private key.')}</p></div>}
+    {draft && !saved && <div className="hb-note"><strong>{t('Il record è già importato.','Your record is already imported.')}</strong><p>{t('Non reimportare il file. Conserva la bozza cifrata e usa solo la policy, i termini e la challenge forniti da autorità riconosciute.', 'Do not import the file again. Keep your encrypted draft and use only policy, terms and challenge from recognized authorities.')}</p>
+      <button type="button" className="hb-button" disabled={busy} onClick={()=>selectMode(session?'accept':'challenge-request')}>{session?t('Verifica prove firmate','Verify signed proofs'):t('Continua con verifica Foundation','Continue with Foundation verification')}</button>
+    </div>}
+    {saved && <p className="hb-note">{t('Archivio di anteprima locale presente. Non attesta lo stato attuale delle autorità. La rotazione effettiva non è autorizzata; conserva le credenziali legacy e i wallet invariati.', 'Local preview archive present. This does not attest current authority status. Live rotation is not authorized; preserve existing legacy credentials and wallets.')}</p>}
     <p>{t('Solo record individuale revisionato e prove autorizzate. Nessuna rotazione, modifica dei payout o attivazione.','Reviewed single-person record and authorized proofs only. No rotation, payout changes or activation.')}</p>
     {draft && !saved && <p>{t('Trasferimento cifrato: in attesa di autorità riconosciute. Conserva una copia.','Encrypted transfer: awaiting recognized authorities. Keep a backup.')}</p>}
     {draft && <button className="hb-button" onClick={()=>download(draft,'hashburst-transfer-draft.hbdraft')}>{t('Scarica bozza cifrata','Download encrypted draft')}</button>}
@@ -123,7 +156,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
     {saved && <PersonalStorage backup={backup} migration={saved} language={language}/>}
     {ready && !saved && <form onSubmit={submit}>
       <label className="hb-field">{t('Operazione migrazione','Migration action')}
-        <select value={mode} disabled={busy} onChange={e=>{setMode(e.target.value as typeof mode);clearInputs();setPassword('');}}>
+        <select value={mode} disabled={busy} onChange={e=>selectMode(e.target.value as typeof mode)}>
           <option value="request">{t('Prepara richiesta privata','Prepare private request')}</option>
           {draft && <option value="challenge-request">{t('Prepara richiesta challenge Foundation','Prepare Foundation challenge request')}</option>}
           {draft && <option value="sign-challenge">{t('Firma challenge Foundation','Sign Foundation challenge')}</option>}
@@ -145,16 +178,28 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
         <input key={mode+'proof'+fileEpoch} type="file" accept=".json,.hbmove,.hbdraft,.hbenroll" required disabled={busy} onChange={e=>setProof(e.target.files?.[0])}/>
       </label>}
       {needsTrust && <label className="hb-field">{t('Policy di fiducia verificata da fonte indipendente','Trust policy verified from an independent source')}
-        <input key={fileEpoch} type="file" accept=".json" required disabled={busy} onChange={e=>setTrustFile(e.target.files?.[0])}/>
+        <input key={fileEpoch} type="file" accept=".json" required disabled={busy} onChange={e=>{setPolicyCheck('empty');setCheckedTrust(undefined);setAuthorityReviewed(false);setTermsReviewed(false);setTrustFile(e.target.files?.[0]);}}/>
       </label>}
       {needsTerms && <>
         <label className="hb-field">{t('Documento termini approvato (byte originali)','Approved terms document (original bytes)')}
-          <input key={'terms'+fileEpoch} type="file" required disabled={busy} onChange={e=>setTermsFile(e.target.files?.[0])}/>
+          <input key={'terms'+fileEpoch} type="file" required disabled={busy} onChange={e=>{setPolicyCheck('empty');setCheckedTrust(undefined);setAuthorityReviewed(false);setTermsReviewed(false);setTermsFile(e.target.files?.[0]);}}/>
         </label>
-        <label><input type="checkbox" checked={termsReviewed} required disabled={busy} onChange={e=>setTermsReviewed(e.target.checked)}/>{' '}
+        <label><input type="checkbox" checked={termsReviewed} required disabled={busy||policyCheck!=='valid'} onChange={e=>setTermsReviewed(e.target.checked)}/>{' '}
           {t('Ho verificato le autorità, il canale e letto e accettato i termini esatti. Nessun invio automatico.','I verified the authorities and channel, and read and accepted the exact terms. No automatic submission.')}
         </label>
       </>}
+      {needsTrust && <div className="hb-note" aria-live="polite">
+        {policyCheck==='empty' && <p>{t('Seleziona la policy pubblica indipendente e, quando richiesto, il documento termini originale.', 'Select the independent public policy and, when requested, the original terms document.')}</p>}
+        {policyCheck==='checking' && <p>{t('Verifica locale in corso…','Checking locally…')}</p>}
+        {policyCheck==='invalid' && <p role="alert">{t('Policy o termini non validi: operazione bloccata.','Invalid policy or terms: operation blocked.')}</p>}
+        {checkedTrust && policyCheck==='valid' && <>
+          <p>{t('Formato valido'+(needsTerms?' e digest termini corrispondente.':'.')+' Non certifica la provenienza delle autorità.', 'Valid format'+(needsTerms?' and matching terms digest.':'.')+' This does not certify authority provenance.')}</p>
+          <details><summary>{t('Mostra riferimenti pubblici da confrontare','Show public references for comparison')}</summary>
+            <dl className="hb-trust-references"><dt>Foundation Ed25519</dt><dd><code>{checkedTrust.foundationIssuer}</code></dd><dt>CryptoMining migration Ed25519</dt><dd><code>{checkedTrust.migrationIssuer}</code></dd><dt>{t('Termini SHA-256','Terms SHA-256')} ({checkedTrust.language})</dt><dd><code>{checkedTrust.termsSha256}</code></dd></dl>
+          </details>
+          <label><input type="checkbox" required checked={authorityReviewed} disabled={busy} onChange={e=>setAuthorityReviewed(e.target.checked)}/>{' '}{t('Ho confrontato le chiavi pubbliche con una fonte indipendente autorizzata.', 'I compared the public keys with an independently authorized source.')}</label>
+        </>}
+      </div>}
       {mode==='sign-challenge' && session && <label><input type="checkbox" checked={replaceExpired} required disabled={busy} onChange={e=>setReplaceExpired(e.target.checked)}/>{' '}
         {t('Sostituisci solo una challenge scaduta con una nuova, senza cambiare policy.','Replace only an expired challenge with a new one, without changing policy.')}
       </label>}
@@ -164,7 +209,7 @@ export function LocalMigration({backup, language}: {backup: PersonalBackup; lang
       <label><input type="checkbox" checked={reviewed} required disabled={busy} onChange={e=>setReviewed(e.target.checked)}/>{' '}
         {t('Ho verificato localmente provenienza e contenuto; non carico credenziali legacy né chiavi private.','I verified the source and content locally; I am not importing legacy credentials or private keys.')}
       </label>
-      <button className="hb-button" type="submit" disabled={busy || !reviewed || (needsTransfer && !transfer) || (encryptedTransfer && (!loopbackImport || !/^[a-f0-9]{64}$/.test(handoffCode))) || (needsProof && !proof) || (needsTrust && !trustFile) || (needsTerms && (!termsFile || !termsReviewed)) || (mode==='sign-challenge' && !!session && !replaceExpired)}>
+      <button className="hb-button" type="submit" disabled={busy || !reviewed || (needsTransfer && !transfer) || (encryptedTransfer && (!loopbackImport || !/^[a-f0-9]{64}$/.test(handoffCode))) || (needsProof && !proof) || (needsTrust && (!trustFile || policyCheck!=='valid' || !authorityReviewed)) || (needsTerms && (!termsFile || !termsReviewed)) || (mode==='sign-challenge' && !!session && !replaceExpired)}>
         {busy?t('Elaborazione locale…','Processing locally…'):t('Procedi localmente','Proceed locally')}
       </button>
     </form>}

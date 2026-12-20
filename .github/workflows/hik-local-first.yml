@@ -18,6 +18,8 @@ on:
       - 'src/lib/foundationBinding.ts'
       - 'src/lib/transferHandoff.ts'
       - 'tools/wrap-personal-transfer.mjs'
+      - 'tools/prepare-foundation-policy.py'
+      - 'src/index.css'
       - 'src/components/PersonalStorage.tsx'
       - 'tests/wallet-key.mjs'
       - 'package*.json'
@@ -46,6 +48,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 -m pip install cryptography==50.0.0
+      - run: python3 tests/hik-public-policy.py
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Real age encrypted handoff
         env:

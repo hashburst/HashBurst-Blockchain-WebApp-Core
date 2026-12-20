@@ -199,3 +199,29 @@ compatibility. No network request, new authority, entitlement or payout
 claim is created by the handoff; Foundation and migration issuer pins,
 original approved terms and recognized live authority channel still require
 independent authorization. CI uses synthetic records only.
+
+### LF04C preparation and guided migration
+
+The Identity page explicitly distinguishes `.hbtransfer` (migration input)
+from `.hbvault` / `.hbks` (personal vault or keystore). The guided migration
+shows persisted checkpoints, a next Foundation step and a separate, blocked
+live-rotation state. A saved draft is resumed, not reimported. No new
+cryptographic or trust protocol is introduced. Before the native challenge
+or proof action, the WebApp now displays the independently supplied public
+pins and checks the exact terms bytes when required. An explicit independent
+source comparison is required; matching bytes alone do not authenticate
+an issuer. The existing signature and replay checks remain mandatory.
+
+For an operator who already has the recognized sources, the read-only
+`tools/prepare-foundation-policy.py` accepts the existing native authority
+configuration (`issuer_public`, `approved_terms`), an independently recognized
+migration issuer public-key file, the authorized HTTPS endpoint and the
+original terms IT/EN. It prepares the two exact existing trust-file shapes
+and a preparation receipt, rejecting mismatching terms, shared issuer keys,
+extra URL credentials and overwrites. It does not open the private-key or
+database paths referenced by the native configuration, contact the endpoint,
+issue credentials, or assert authority recognition. Run only on a trusted
+operator machine; do not copy private service configuration to users or Git.
+Without established authority references and terms, keep LF04C on HOLD.
+The receipt does not prove service availability, custody, payout ownership,
+revocation or production authorization; no live activation is enabled.
