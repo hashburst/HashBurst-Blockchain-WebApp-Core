@@ -84,8 +84,8 @@ export function PersonalIdentity({ language }: { language: Language }) {
       <p className="hb-note">{t('Hai un file .hbtransfer? Crea o ripristina prima il tuo archivio personale, poi importalo nella migrazione guidata qui sotto. Non usare il file .hbtransfer come keystore.', 'Have a .hbtransfer file? First create or restore your personal vault, then import it in the guided migration below. Do not use the .hbtransfer file as a keystore.')}</p>
       <label className="hb-field">{t('Operazione', 'Action')}
         <select value={mode} disabled={busy} onChange={e => { setMode(e.target.value as typeof mode); setFile(undefined); setPassword(''); setRepeat(''); }}>
-          <option value="create">{t('Crea HIK nuovo', 'Create new HIK')}</option>
-          <option value="hik">{t('Usa HIK esistente', 'Use existing HIK')}</option>
+          <option value="create">{t('Crea HashBurst Identity Keystore', 'Create HashBurst Identity Keystore')}</option>
+          <option value="hik">{t('Usa HashBurst Identity Keystore esistente', 'Use existing HashBurst Identity Keystore')}</option>
           <option value="backup">{t('Ripristina backup personale', 'Restore personal backup')}</option>
         </select>
       </label>
@@ -118,7 +118,7 @@ export function PersonalIdentity({ language }: { language: Language }) {
     {backup && <div>
       <p>{t('Conserva una copia cifrata fuori dal browser. La perdita della password può rendere i dati irrecuperabili.', 'Keep an encrypted copy outside the browser. Losing the password may make the data unrecoverable.')}</p>
       <button className="hb-button" onClick={() => download(backup, 'hashburst-personal.hbvault')}>{t('Scarica backup personale', 'Download personal backup')}</button>{' '}
-      <button className="hb-button" onClick={() => download(backup.hik, 'hashburst-identity.hbks')}>{t('Esporta HIK', 'Export HIK')}</button>{' '}
+      <button className="hb-button" onClick={() => download(backup.hik, 'hashburst-identity.hbks')}>{t('Esporta HashBurst Identity Keystore', 'Export HashBurst Identity Keystore')}</button>{' '}
       <a className="hb-button" href="#personal-migration">{t('Apri migrazione guidata', 'Open guided migration')}</a>
     </div>}
     {message && <p role="status">{message}</p>}

@@ -1,17 +1,17 @@
-# HIK local-first preview
+# HashBurst Identity Keystore local-first preview
 
-The Identity tab creates or imports an Installer HIK protocol-material preview v2
+The Identity tab creates or imports an Installer HashBurst Identity Keystore protocol-material preview v2
 envelope and creates a separate personal vault envelope. Both are encrypted with
 AES-256-GCM and Argon2id (64 MiB, 3 passes, 4 lanes, 32-byte key). The vault
-contains a minimal optional profile, a private binding to the HIK Foundation
+contains a minimal optional profile, a private binding to the HashBurst Identity Keystore Foundation
 identity and a locally generated, unissued API-key candidate. It is not a
 credential issuer or production account migration.
 
-The user can export the encrypted HIK as .hbks and the combined encrypted
+The user can export the encrypted HashBurst Identity Keystore as .hbks and the combined encrypted
 backup as .hbvault. Both must be authenticated and identity-bound before a new
 local vault is inserted. Existing vaults cannot be silently overwritten; the
 existing wallet database and wallet formats are unchanged. Import an existing
-HIK instead of generating new keys when identity continuity is required.
+HashBurst Identity Keystore instead of generating new keys when identity continuity is required.
 
 The Foundation signing helper accepts only the existing enrollment challenge
 contract, with the expected terms digest, language, subject and expiry. The
@@ -45,7 +45,7 @@ format is not an existing production issuer contract. Both Ed25519 signatures,
 subject, candidate, scope digest, serial, nonce, expiry and disabled activation
 and payout-change flags must match before encryption. No raw legacy key or
 password is imported. The encrypted migration record is inserted separately
-and atomically under the existing vault, with no overwrite; the old HIK, vault,
+and atomically under the existing vault, with no overwrite; the old HashBurst Identity Keystore, vault,
 wallets and settings remain unchanged. The archive is recoverable by the
 same identity, but offline signature verification cannot prove current
 revocation, production account ownership, or a globally single-use migration.
@@ -127,7 +127,7 @@ local regression, not live IPFS storage acceptance.
 
 The first reviewed transfer now creates an encrypted, non-overwriting
 `.hbdraft` checkpoint in the personal vault database before downloading the
-private migration request. The draft is bound to the unlocked HIK, vault and
+private migration request. The draft is bound to the unlocked HashBurst Identity Keystore, vault and
 unissued credential candidate. A reload or restore of the draft reproduces
 the same request and nonce without rereading the plaintext transfer. Save
 both `.hbvault` and `.hbdraft` privately; neither is an activated identity.
@@ -145,7 +145,7 @@ still required.
 
 With a saved individual draft the WebApp can prepare the exact native
 `/challenge` JSON body, then sign a separately obtained challenge using the
-local HIK Ed25519 key. The operator must independently verify the authority
+local HashBurst Identity Keystore Ed25519 key. The operator must independently verify the authority
 pins, approved terms bytes and provenance/channel. No issuer or endpoint is
 discovered or contacted by the WebApp; the existing challenge is not itself
 issuer-signed. The approved terms digest is checked against the exact document
