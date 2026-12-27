@@ -44,11 +44,9 @@ The REST API and EVM JSON-RPC endpoint are distinct interfaces.
 
 ## Node Installer
 
-Current stable public release: **v2.2.0**
+The signed [Node Installer v2.2.2](https://github.com/hashburst/node-installer/releases/tag/v2.2.2) supports isolated field tests. Download the 11 assets together, check the pinned source commit and release key, and verify both Ed25519 signatures and archive digests before extraction.
 
-https://github.com/hashburst/node-installer/releases/tag/v2.2.0
-
-Verify release provenance, manifest and SHA-256 digests before installation.
+Installation and verification guides · [English](https://github.com/hashburst/node-installer/blob/v2.2.2/docs/operations/INSTALLER-v2.2.2-EN.md) · [Italiano](https://github.com/hashburst/node-installer/blob/v2.2.2/docs/operations/INSTALLER-v2.2.2-IT.md)
 
 ## Official documentation
 
