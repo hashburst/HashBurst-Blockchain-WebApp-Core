@@ -16,5 +16,5 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: node tests/wallet-key.mjs
+      - run: node --experimental-strip-types tests/wallet-key.mjs
       - run: npm run build
