@@ -1,5 +1,12 @@
 # HashBurst WebApp Core
 
+## Release references
+
+[WebApp Core v2.0.0](https://github.com/hashburst/HashBurst-Blockchain-WebApp-Core/releases/tag/v2.0.0) · [Node Installer v2.2.3](https://github.com/hashburst/node-installer/releases/tag/v2.2.3) · [Installation and verification](https://github.com/hashburst/node-installer/blob/v2.2.3/docs/operations/INSTALLER-v2.2.3-PRODUCTIVE.md)
+
+The web interface displays network data. Validator admission is independent of the UI. Installer v2.2.3 starts the HVM observer and Web3 after explicit activation. Mining stays off. Earlier v2.2.2 instructions apply only to isolated field tests.
+
+
 HashBurst WebApp Core is the public browser application for the HashBurst blockchain ecosystem. Historical deployment topology, raw node addresses, internal ports and obsolete deployment procedures are not current public network configuration.
 
 ## Current HVM public profile
